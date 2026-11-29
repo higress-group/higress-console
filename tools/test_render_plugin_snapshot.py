@@ -200,12 +200,15 @@ class RenderTest(unittest.TestCase):
             plugin = self.plugin(bundle, "json-converter", "2.1.0")
             plugin["ociRef"] = "registry.example/plugins/jsonrpc-converter:2.1.0"
             path = self.write_document(temp, [plugin])
+            props_path = work / "backend/sdk/src/main/resources/plugins/plugins.properties"
+            preserved = next(line for line in props_path.read_text().splitlines()
+                             if line.startswith("basic-auth="))
             renderer.render(work, path, hashlib.sha256(path.read_bytes()).hexdigest(), "d" * 40,
                             "registry.example/plugin-server@sha256:" + "e" * 64, "f" * 40,
                             cache, HIGRESS_COMMIT)
-            props = (work / "backend/sdk/src/main/resources/plugins/plugins.properties").read_text()
+            props = props_path.read_text()
             self.assertIn("json-converter=oci://registry.example/plugins/jsonrpc-converter:2.1.0", props)
-            self.assertIn("basic-auth=oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/basic-auth:2.0.0", props)
+            self.assertIn(preserved, props)
             self.assertIn("  version: 2.1.0", (work / "backend/sdk/src/main/resources/plugins/json-converter/spec.yaml").read_text())
 
     def test_alpha_and_release_ineligible_entries_without_console_mapping_stay_absent(self):
