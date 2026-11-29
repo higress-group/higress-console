@@ -66,7 +66,7 @@ global_auth: false
 对 route-a 和 route-b 这两个路由做如下配置：
 
 ```yaml
-allow: 
+allow:
 - consumer1
 ```
 

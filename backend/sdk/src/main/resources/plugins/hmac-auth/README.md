@@ -57,7 +57,7 @@ description: HMAC 认证插件配置参考
 
 ```yaml
 global_auth: false
-consumers: 
+consumers:
 - key: appKey-example-1
   secret: appSecret-example-1
   name: consumer-1
@@ -91,7 +91,7 @@ allow:
 
 ```yaml
 global_auth: true
-consumers: 
+consumers:
 - key: appKey-example-1
   secret: appSecret-example-1
   name: consumer-1
@@ -166,7 +166,7 @@ String content-MD5 = Base64.encodeBase64(MD5(bodyStream.getbytes("UTF-8")));
     - 某个Header的Value为空，则使用HeaderKey+":"+"\n"参与签名，需要保留Key和英文冒号
     - 所有参与签名的Header的Key的集合使用英文逗号分割放到Key为X-Ca-Signature-Headers的Header中
     - 以下Header不参与Header签名计算：X-Ca-Signature、X-Ca-Signature-Headers、Accept、Content-MD5、Content-Type、Date
-    
+
 - PathAndParameters: 这个字段包含Path，Query和Form中的所有参数，具体组织形式如下
 ```text
 Path + "?" + Key1 + "=" + Value1 + "&" + Key2 + "=" + Value2 + ... "&" + KeyN + "=" + ValueN
@@ -174,13 +174,13 @@ Path + "?" + Key1 + "=" + Value1 + "&" + Key2 + "=" + Value2 + ... "&" + KeyN + 
 
 注意：
 1. Query和Form参数对的Key按照字典排序后使用上面的方式拼接
-    
+
 2. Query和Form参数为空时，则直接使用Path，不需要添加?
-    
+
 3. 参数的Value为空时只保留Key参与签名，等号不需要再加入签名
-   
+
 4. Query和Form存在数组参数时（key相同，value不同的参数） ，取第一个Value参与签名计算
-    
+
 #### 签名串提取示例
 
 初始的HTTP请求：
