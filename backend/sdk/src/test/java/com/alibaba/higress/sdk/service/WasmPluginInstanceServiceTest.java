@@ -22,9 +22,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.InputStream;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 
 import org.apache.commons.collections4.CollectionUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -412,8 +414,7 @@ public class WasmPluginInstanceServiceTest {
         Assertions.assertEquals(TEST_BUILT_IN_PLUGIN_INTERNAL_CR_NAME, cr.getMetadata().getName());
         Assertions.assertEquals(DEFAULT_VERSION,
             KubernetesUtil.getLabel(cr.getMetadata(), KubernetesConstants.Label.WASM_PLUGIN_VERSION_KEY));
-        Assertions.assertEquals("oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/basic-auth:2.0.0",
-            cr.getSpec().getUrl());
+        Assertions.assertEquals(defaultPluginUrl(TEST_BUILT_IN_PLUGIN_NAME), cr.getSpec().getUrl());
         Assertions.assertNotEquals(instance.getEnabled(), cr.getSpec().getDefaultConfigDisable());
         Assertions.assertEquals(instance.getConfigurations(), cr.getSpec().getDefaultConfig());
         Assertions.assertTrue(CollectionUtils.isEmpty(cr.getSpec().getMatchRules()));
@@ -661,5 +662,14 @@ public class WasmPluginInstanceServiceTest {
             .category("TEST").icon("http://dummy-icon").phase(PluginPhase.UNSPECIFIED.name()).priority(1000)
             .imageRepository("oci://docker.io/" + name).build();
         return kubernetesModelConverter.wasmPluginToCr(plugin, internal);
+    }
+
+    private static String defaultPluginUrl(String pluginName) throws Exception {
+        Properties properties = new Properties();
+        try (InputStream stream = WasmPluginInstanceServiceTest.class.getClassLoader()
+            .getResourceAsStream("plugins/plugins.properties")) {
+            properties.load(stream);
+        }
+        return properties.getProperty(pluginName);
     }
 }
