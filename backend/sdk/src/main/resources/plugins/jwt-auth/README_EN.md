@@ -5,7 +5,7 @@ description: JWT Authentication plugin configuration reference
 ---
 
 ## Function Description
-`jwt-auth` plugin implements authentication and authorization based on JWT (JSON Web Tokens). It supports extracting JWT from HTTP request URL parameters, request headers, and Cookie fields, while verifying whether the Token has the necessary permissions to access the resource. 
+`jwt-auth` plugin implements authentication and authorization based on JWT (JSON Web Tokens). It supports extracting JWT from HTTP request URL parameters, request headers, and Cookie fields, while verifying whether the Token has the necessary permissions to access the resource.
 
 The difference between this plugin and the JWT authentication in `Security Capability -> Authentication and Authorization` is that it additionally provides the capability of identifying the caller's identity, supporting different JWT credentials for different callers.
 
@@ -128,7 +128,7 @@ allow:
 **Explanation:**
 The specified `route-a` and `route-b` refer to the routing names filled in when creating the gateway route. When these two routes are matched, the caller with the name consumer1 will be allowed access, while others will not be permitted.
 
-The specified `*.example.com` and `test.com` are used to match the request domain names. When a matching domain name is found, the caller with the name consumer2 will be allowed access, while others will not. 
+The specified `*.example.com` and `test.com` are used to match the request domain names. When a matching domain name is found, the caller with the name consumer2 will be allowed access, while others will not.
 
 Based on this configuration, the following requests will be allowed:
 
@@ -206,7 +206,7 @@ consumers:
 Many open APIs need to identify the requester's identity and determine whether the requested resource can be returned. A token is a mechanism used for identity verification. With this mechanism, applications do not need to retain user authentication information or session information on the server, allowing for stateless, distributed web application authorization, facilitating application scaling.
 
 #### 1.2 Process Description
-![](https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/2336348951/p135822.png)  
+![](https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/2336348951/p135822.png)
 The above image shows the entire business process sequence diagram for gateway authentication using JWT. Below, we will detail the steps indicated in the diagram:
 
 1. The client initiates an authentication request to the API gateway, generally carrying the terminal user's username and password.
@@ -225,25 +225,25 @@ Throughout this process, the gateway utilizes the token authentication mechanism
 JSON Web Token (JWT) is an open standard (RFC7519) that defines a compact and self-contained way for securely transmitting information between parties as a JSON object. JWT can be used as a stand-alone authentication token, capable of containing user identity, user roles, permissions, and other information, aiding in resource retrieval from resource servers and adding any additional claims required by business logic, particularly suitable for login scenarios for distributed sites.
 
 ##### 1.3.2 JWT Structure
-`eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWV9.TJVA95OrM7E2cBab30RMHrHDcEfxjoYZgeFONFh7HgQ`  
-As shown above, JWT is a string composed of three parts:  
-- Header  
-- Payload  
-- Signature  
+`eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWV9.TJVA95OrM7E2cBab30RMHrHDcEfxjoYZgeFONFh7HgQ`
+As shown above, JWT is a string composed of three parts:
+- Header
+- Payload
+- Signature
 
-**Header**  
+**Header**
 The header of the JWT carries two pieces of information:
-- Token type, which is JWT  
-- Signing algorithm  
+- Token type, which is JWT
+- Signing algorithm
 
-The supported signing algorithms by the gateway are as follows:  
+The supported signing algorithms by the gateway are as follows:
 ```text
-ES256, ES384, ES512,  
-HS256, HS384, HS512,  
-RS256, RS384, RS512,  
-PS256, PS384, PS512,  
+ES256, ES384, ES512,
+HS256, HS384, HS512,
+RS256, RS384, RS512,
+PS256, PS384, PS512,
 EdDSA
-```  
+```
 
 The complete header looks like the following JSON:
 ```js
@@ -251,72 +251,72 @@ The complete header looks like the following JSON:
   'typ': 'JWT',
   'alg': 'HS256'
 }
-```  
-Then the header is Base64 encoded (this encoding is symmetrically decodable), forming the first part.  
-`eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9`  
+```
+Then the header is Base64 encoded (this encoding is symmetrically decodable), forming the first part.
+`eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9`
 
-**Payload**  
-The payload is where valid information is stored. Its details are defined as follows:  
+**Payload**
+The payload is where valid information is stored. Its details are defined as follows:
 ```text
-iss: Token issuer. Indicates who created the token, this claim is a string.  
-sub: Subject Identifier, an identifier provided by the issuer for its end users, unique within the issuer's scope, up to 255 ASCII characters, case sensitive.  
-aud: Audience(s), the audience of the token, an array of strings that are case-sensitive.  
-exp: Expiration time, a timestamp of the token's expiration. Tokens expired beyond this time will be invalid. This claim is an integer, representing the number of seconds since January 1, 1970.  
-iat: Issuance time of the token, this claim is an integer, representing the number of seconds since January 1, 1970.  
+iss: Token issuer. Indicates who created the token, this claim is a string.
+sub: Subject Identifier, an identifier provided by the issuer for its end users, unique within the issuer's scope, up to 255 ASCII characters, case sensitive.
+aud: Audience(s), the audience of the token, an array of strings that are case-sensitive.
+exp: Expiration time, a timestamp of the token's expiration. Tokens expired beyond this time will be invalid. This claim is an integer, representing the number of seconds since January 1, 1970.
+iat: Issuance time of the token, this claim is an integer, representing the number of seconds since January 1, 1970.
 jti: Unique identifier for the token, the value of this claim must be unique for each token created by the token issuer to prevent collisions. It is typically a cryptographically random value. This value adds a random entropy component to the structured token that is not accessible to an attacker, helping prevent token guess and replay attacks.
-```  
+```
 Custom fields necessary for the user system can also be added, for example, the following example adds a nickname `name`:
 ```js
 {
   "sub": "1234567890",
   "name": "John Doe"
 }
-```  
-Then encode it in Base64 to obtain the second part of the JWT:  
-`JTdCJTBBJTIwJTIwJTIyc3ViJTIyJTNBJTIwJTIyMTIzNDU2Nzg5MCUyMiUyQyUwQSUyMCUyMCUyMm5hbWUlMjIlM0ElMjAlMjJKb2huJTIwRG9lJTIyJTBBJTdE`  
+```
+Then encode it in Base64 to obtain the second part of the JWT:
+`JTdCJTBBJTIwJTIwJTIyc3ViJTIyJTNBJTIwJTIyMTIzNDU2Nzg5MCUyMiUyQyUwQSUyMCUyMCUyMm5hbWUlMjIlM0ElMjAlMjJKb2huJTIwRG9lJTIyJTBBJTdE`
 
-**Signature**  
-This part requires the Base64-encoded Header and Base64-encoded Payload to be connected by a period, and then encrypted using the signing method declared in the Header (where `$secret` represents the user's private key) to form the third part of the JWT.  
+**Signature**
+This part requires the Base64-encoded Header and Base64-encoded Payload to be connected by a period, and then encrypted using the signing method declared in the Header (where `$secret` represents the user's private key) to form the third part of the JWT.
 ```js
 var encodedString = base64UrlEncode(header) + '.' + base64UrlEncode(payload);
 var signature = HMACSHA256(encodedString, '$secret');
-```  
-Connecting these three parts with a period creates a complete string that forms the JWT example at the beginning of section 1.3.2.  
+```
+Connecting these three parts with a period creates a complete string that forms the JWT example at the beginning of section 1.3.2.
 
 ##### 1.3.3 Validity Period
-The gateway will validate the `exp` field in the token. Once this field expires, the gateway will consider this token invalid and directly reject the request. The expiration time must be set.  
+The gateway will validate the `exp` field in the token. Once this field expires, the gateway will consider this token invalid and directly reject the request. The expiration time must be set.
 
 ##### 1.3.4 Characteristics of JWT
-1. JWT is not encrypted by default; do not write secret data into JWT.  
-2. JWT can be used for both authentication and information exchange. Effectively using JWT can reduce the number of queries to the database on the server.  
-3. The biggest drawback of JWT is that since the server does not maintain session state, it cannot revoke a token during use or change the permissions of said token. In other words, once a JWT is issued, it will remain valid until expiration, unless the server implements additional logic.  
-4. JWT itself contains authentication information, and once leaked, anyone can gain all permissions of that token. To minimize theft, the validity period of JWT should be set to be relatively short. For some critical permissions, users should be re-authenticated.  
+1. JWT is not encrypted by default; do not write secret data into JWT.
+2. JWT can be used for both authentication and information exchange. Effectively using JWT can reduce the number of queries to the database on the server.
+3. The biggest drawback of JWT is that since the server does not maintain session state, it cannot revoke a token during use or change the permissions of said token. In other words, once a JWT is issued, it will remain valid until expiration, unless the server implements additional logic.
+4. JWT itself contains authentication information, and once leaked, anyone can gain all permissions of that token. To minimize theft, the validity period of JWT should be set to be relatively short. For some critical permissions, users should be re-authenticated.
 5. To reduce theft, JWT should not be transmitted in plain text over HTTP but should use HTTPS for transmission.
 
 ### 2. How User Systems Apply the JWT Plugin to Protect APIs
 #### 2.1 Generating a Pair of JWKs (JSON Web Keys)
-**Method 1: Online Generation:**  
-Users can generate the private and public keys used for token generation and verification at this site https://mkjwk.org. The private key is used by the authorization service to issue JWTs, and the public key is configured into the JWT plugin for the gateway to verify requests. Pay attention to the jwks format configuration used by the gateway. In the image below, the Public Key should be placed into the keys structure, for example: `{"keys":[{"kty":"RSA","e":"AQAB",...}]}`  
-<img src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/2336348951/p135823.png" style="zoom:50%" />  
+**Method 1: Online Generation:**
+Users can generate the private and public keys used for token generation and verification at this site https://mkjwk.org. The private key is used by the authorization service to issue JWTs, and the public key is configured into the JWT plugin for the gateway to verify requests. Pay attention to the jwks format configuration used by the gateway. In the image below, the Public Key should be placed into the keys structure, for example: `{"keys":[{"kty":"RSA","e":"AQAB",...}]}`
+<img src="https://help-static-aliyun-doc.aliyuncs.com/assets/img/zh-CN/2336348951/p135823.png" style="zoom:50%" />
 
-**Method 2: Local Generation:**  
-This article demonstrates using Java; users of other languages can find related tools to generate key pairs. Create a new Maven project and include the following dependency:  
+**Method 2: Local Generation:**
+This article demonstrates using Java; users of other languages can find related tools to generate key pairs. Create a new Maven project and include the following dependency:
 ```xml
 <dependency>
      <groupId>org.bitbucket.b_c</groupId>
      <artifactId>jose4j</artifactId>
      <version>0.7.0</version>
 </dependency>
-```  
-Use the following code to generate a pair of RSA keys:  
+```
+Use the following code to generate a pair of RSA keys:
 ```java
 RsaJsonWebKey rsaJsonWebKey = RsaJwkGenerator.generateJwk(2048);
 final String publicKeyString = rsaJsonWebKey.toJson(JsonWebKey.OutputControlLevel.PUBLIC_ONLY);
 final String privateKeyString = rsaJsonWebKey.toJson(JsonWebKey.OutputControlLevel.INCLUDE_PRIVATE);
-```  
+```
 
 #### 2.2 Using the Private Key in JWK to Implement the Token Issuance Authentication Service
-You will need to use the Keypair JSON string (the first inside the three boxes) generated online in section 2.1 or the locally generated privateKeyString JSON string as the private key to issue tokens for authorizing trusted users to access protected APIs. The specific implementation can refer to the example below. The form of issuing tokens to customers can be determined by the user based on the specific business scenario; it can be deployed in the production environment, configured to be a normal API that visitors can access through username and password, or tokens can be generated locally and directly copied for specified users to use.  
+You will need to use the Keypair JSON string (the first inside the three boxes) generated online in section 2.1 or the locally generated privateKeyString JSON string as the private key to issue tokens for authorizing trusted users to access protected APIs. The specific implementation can refer to the example below. The form of issuing tokens to customers can be determined by the user based on the specific business scenario; it can be deployed in the production environment, configured to be a normal API that visitors can access through username and password, or tokens can be generated locally and directly copied for specified users to use.
 ```java
 import java.security.PrivateKey;
 import org.jose4j.json.JsonUtil;

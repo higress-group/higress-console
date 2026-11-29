@@ -15,8 +15,8 @@ Plugin execution priority: `330`
 `2.0.1` keeps the same configuration schema and execution phase as `2.0.0`; existing configuration requires no migration, and upgrading only switches the plugin Wasm artifact to `2.0.1`.
 
 ## Configuration Fields
-**Note:**  
-- In a rule, authentication and authorization configurations cannot coexist.  
+**Note:**
+- In a rule, authentication and authorization configurations cannot coexist.
 - For requests that pass authentication and authorization, the request header will be added with an `X-Mse-Consumer` field to identify the caller's name.
   The gateway **replaces** this header instead of appending to it: any client-supplied `X-Mse-Consumer` is removed
   before the consumer name from this authentication is set. Downstream therefore always reads the gateway's own
@@ -166,7 +166,7 @@ x-ca-timestamp:1525872629832
 /http2test/test?param1=test&password=123456789&username=xiaoming
 ```
 #### Signature Calculation Process
-After the client assembles the key data extracted from the HTTP request into a signing string, it needs to encrypt the signing string and encode it to form the final signature. 
+After the client assembles the key data extracted from the HTTP request into a signing string, it needs to encrypt the signing string and encode it to form the final signature.
 
 The specific encryption form is as follows, where `stringToSign` is the extracted signing string, `secret` is the one filled in the plugin configuration, and `sign` is the final generated signature:
 ```java

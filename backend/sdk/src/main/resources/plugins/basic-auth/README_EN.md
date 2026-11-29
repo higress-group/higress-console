@@ -7,7 +7,7 @@ description: Basic authentication plugin configuration reference
 The `basic-auth` plugin implements authentication and authorization based on the HTTP Basic Auth standard.
 
 ## Operation Attributes
-Plugin execution stage: `Authentication Phase`  
+Plugin execution stage: `Authentication Phase`
 Plugin execution priority: `320`
 
 ## Version Compatibility

@@ -53,7 +53,7 @@ Content-Length: 17
 ### 触发限流时自定义响应
 
 ```yaml
-enable_on_status: 
+enable_on_status:
 - 429
 status_code: 302
 headers:

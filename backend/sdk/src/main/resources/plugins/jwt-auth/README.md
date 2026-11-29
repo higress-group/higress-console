@@ -49,7 +49,7 @@ description: JWT 认证插件配置参考
 | `keep_token`            | bool              | 选填     | true                                              | 转发给后端时是否保留JWT                                    |
 | `remote_jwks`           | object            | 选填     | -                                                 | 远程 JWKS 服务引用（wasm-cpp 实现支持，配置后 `jwks` 可省略）|
 
-**注意：** 
+**注意：**
 - 只有当`from_headers`,`from_params`,`from_cookies`均未配置时，才会使用默认值
 - wasm-cpp 实现支持通过 `remote_jwks` 从远端拉取 JWKS 并缓存，`jwks` 与 `remote_jwks` 至少配置一个
 
@@ -129,7 +129,7 @@ consumers:
 对 route-a 和 route-b 这两个路由做如下配置：
 
 ```yaml
-allow: 
+allow:
 - consumer1
 ```
 
@@ -384,7 +384,7 @@ final String privateKeyString = rsaJsonWebKey.toJson(JsonWebKey.OutputControlLev
 需要使用2.1节中在线生成的 Keypair JSON字符串（三个方框内的第一个）或者本地生成的 privateKeyString JSON字符串作为私钥来颁发token，用于授权可信的用户访问受保护的API，具体实现可以参考下方示例。 向客户颁发token的形式由用户根据具体的业务场景决定，可以将颁发token的功能部署到生产环境，配置成普通API后由访问者通过用户名密码获得，也可以直接在本地环境生成token 后，直接拷贝给指定用户使用。
 
 ```java
-import java.security.PrivateKey; 
+import java.security.PrivateKey;
 import org.jose4j.json.JsonUtil;
 import org.jose4j.jwk.RsaJsonWebKey;
 import org.jose4j.jwk.RsaJwkGenerator;
@@ -426,7 +426,7 @@ public class GenerateJwtDemo {
         jws.setKeyIdHeaderValue(keyId);
         jws.setPayload(claims.toJson());
         PrivateKey privateKey = new RsaJsonWebKey(JsonUtil.parseJson(privateKeyJson)).getPrivateKey();
-     
+
         jws.setKey(privateKey);
         String jwtResult = jws.getCompactSerialization();
         System.out.println("Generate Json Web token , result is " + jwtResult);
