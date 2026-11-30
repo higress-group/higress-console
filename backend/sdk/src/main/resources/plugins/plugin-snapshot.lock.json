@@ -1,8 +1,8 @@
 {
-  "baseSha": "13085ee1432a6c5e0f32f4dd98d0876e9e771b7b",
-  "bundleHigressCommit": "e41d82d23e099b823cbdb4fc041cfc5fe26b5a3f",
-  "pluginServerCommit": "e3c1b2f5ae155ce76e8f21a4c66a0cfba9b7de66",
-  "pluginServerImage": "higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/plugin-server:2.2.7@sha256:2faf37b61cc034b1a22030a7c93c90a96aaacc72112d4f332e6e92af7514f1b8",
+  "baseSha": "cf8fa23869f5863a04c3e40cd4525053b196ec46",
+  "bundleHigressCommit": "ce90c489bd8bfbcdfd5aff879efbc342c1ad6e86",
+  "pluginServerCommit": "7027f244dfb55e18328907a0f1f51ed7fd74857a",
+  "pluginServerImage": "higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/plugin-server:2.2.8@sha256:507770387263dc53343abc16a95c649ab14f987904cc81e228c2ac53541ecde9",
   "plugins": {
     "ai-agent": {
       "digest": "sha256:182792979364666b943f66dd8d968b0c79d11c0282b3793cb8a14f9c2da080ef",
@@ -88,7 +88,7 @@
           }
         ],
         "repository": "higress-group/higress",
-        "sourceCommit": "e41d82d23e099b823cbdb4fc041cfc5fe26b5a3f"
+        "sourceCommit": "ce90c489bd8bfbcdfd5aff879efbc342c1ad6e86"
       },
       "ociRef": "oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/ai-context-limit:1.0.1",
       "resourceDir": "ai-context-limit",
@@ -148,7 +148,7 @@
           }
         ],
         "repository": "higress-group/higress",
-        "sourceCommit": "e41d82d23e099b823cbdb4fc041cfc5fe26b5a3f"
+        "sourceCommit": "ce90c489bd8bfbcdfd5aff879efbc342c1ad6e86"
       },
       "ociRef": "oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/ai-endpoint-picker:2.0.4",
       "resourceDir": "ai-endpoint-picker",
@@ -898,18 +898,18 @@
           }
         ],
         "repository": "higress-group/higress",
-        "sourceCommit": "e41d82d23e099b823cbdb4fc041cfc5fe26b5a3f"
+        "sourceCommit": "ce90c489bd8bfbcdfd5aff879efbc342c1ad6e86"
       },
       "ociRef": "oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/gw-error-format:1.0.3",
       "resourceDir": "gw-error-format",
       "version": "1.0.3"
     },
     "hmac-auth": {
-      "digest": "sha256:b59ea54c46b67de70cd8c89400e052f1999f4a97da3187dabb952138ef4fd1e9",
+      "digest": "sha256:9a18fd5affe8745f80d667dcac6246ee54bb2d39f51fa34de49554aa9a46e53f",
       "marketplace": {
         "files": [
           {
-            "destinationSha256": "9f242eff6330e710bb1f5eeaa41588d097395e5924707feb6ed6bf9fe4eb12d5",
+            "destinationSha256": "5723a68ad5e50f1b5134e4d117d7ae526eaf296a4dfe04d83592271d441dc565",
             "sourcePath": "backend/sdk/src/main/resources/plugins/hmac-auth/spec.yaml",
             "sourceSha256": "9f242eff6330e710bb1f5eeaa41588d097395e5924707feb6ed6bf9fe4eb12d5",
             "targetPath": "spec.yaml"
@@ -930,9 +930,9 @@
         "repository": "higress-group/higress-console",
         "sourceCommit": "13085ee1432a6c5e0f32f4dd98d0876e9e771b7b"
       },
-      "ociRef": "oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/hmac-auth:2.0.1",
+      "ociRef": "oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/hmac-auth:2.0.2",
       "resourceDir": "hmac-auth",
-      "version": "2.0.1"
+      "version": "2.0.2"
     },
     "hmac-auth-apisix": {
       "digest": "sha256:b37c4aa3c3f073374896bf6fbf543c56caebc8ce37f57fb9a7c2a76f97067f46",
@@ -958,7 +958,7 @@
           }
         ],
         "repository": "higress-group/higress",
-        "sourceCommit": "e41d82d23e099b823cbdb4fc041cfc5fe26b5a3f"
+        "sourceCommit": "ce90c489bd8bfbcdfd5aff879efbc342c1ad6e86"
       },
       "ociRef": "oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/hmac-auth-apisix:2.0.5",
       "resourceDir": "hmac-auth-apisix",
@@ -1018,7 +1018,7 @@
           }
         ],
         "repository": "higress-group/higress",
-        "sourceCommit": "e41d82d23e099b823cbdb4fc041cfc5fe26b5a3f"
+        "sourceCommit": "ce90c489bd8bfbcdfd5aff879efbc342c1ad6e86"
       },
       "ociRef": "oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/jsonrpc-converter:2.0.5",
       "resourceDir": "json-converter",
@@ -1138,7 +1138,7 @@
           }
         ],
         "repository": "higress-group/higress",
-        "sourceCommit": "e41d82d23e099b823cbdb4fc041cfc5fe26b5a3f"
+        "sourceCommit": "ce90c489bd8bfbcdfd5aff879efbc342c1ad6e86"
       },
       "ociRef": "oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/log-request-response:1.0.1",
       "resourceDir": "log-request-response",
@@ -1168,7 +1168,7 @@
           }
         ],
         "repository": "higress-group/higress",
-        "sourceCommit": "e41d82d23e099b823cbdb4fc041cfc5fe26b5a3f"
+        "sourceCommit": "ce90c489bd8bfbcdfd5aff879efbc342c1ad6e86"
       },
       "ociRef": "oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/mcp-router:2.0.5",
       "resourceDir": "mcp-router",
@@ -1288,7 +1288,7 @@
           }
         ],
         "repository": "higress-group/higress",
-        "sourceCommit": "e41d82d23e099b823cbdb4fc041cfc5fe26b5a3f"
+        "sourceCommit": "ce90c489bd8bfbcdfd5aff879efbc342c1ad6e86"
       },
       "ociRef": "oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/nginx-rewrite-compatible:1.0.1",
       "resourceDir": "nginx-rewrite-compatible",
@@ -1468,7 +1468,7 @@
           }
         ],
         "repository": "higress-group/higress",
-        "sourceCommit": "e41d82d23e099b823cbdb4fc041cfc5fe26b5a3f"
+        "sourceCommit": "ce90c489bd8bfbcdfd5aff879efbc342c1ad6e86"
       },
       "ociRef": "oci://higress-registry.cn-hangzhou.cr.aliyuncs.com/plugins/response-cache:1.0.4",
       "resourceDir": "response-cache",
@@ -1566,6 +1566,6 @@
     }
   },
   "schemaVersion": 2,
-  "snapshotSha256": "84973978932216e970fa654b09ef79fec1e0e5c89f2f99716900c0206061ba74",
-  "sourceCommit": "9d9417699216cf1785398c924c4d81b5e859c39f"
+  "snapshotSha256": "0f22e4dc6757a16fb9fc5a3ca77d35b488ed4311454b0056afa793bfaa62e218",
+  "sourceCommit": "43cc071ed06dc33590864ce20096c853936c98f6"
 }
