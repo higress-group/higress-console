@@ -457,7 +457,7 @@ public class AiRouteServiceImpl implements AiRouteService {
                 regexBuilder.append(".*");
             }
         }
-        regexBuilder.append(")");
+        regexBuilder.append(")$");
         return regexBuilder.toString();
     }
 
