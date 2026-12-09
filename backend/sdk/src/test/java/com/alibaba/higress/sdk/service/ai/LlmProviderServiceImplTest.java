@@ -253,6 +253,73 @@ public class LlmProviderServiceImplTest {
     }
 
     @Test
+    public void addOrUpdate_appendedTokensKeepExistedTokensAndDeduplicate() {
+        Map<String, Object> providerConfig = new HashMap<>();
+        providerConfig.put(AiProxyConfig.PROVIDER_ID, TEST_PROVIDER_NAME);
+        providerConfig.put(AiProxyConfig.PROVIDER_TYPE, LlmProviderType.OPENAI);
+        providerConfig.put(AiProxyConfig.PROVIDER_API_TOKENS, Lists.newArrayList("old-token-a", "old-token-b"));
+        WasmPluginInstance globalInstance = createGlobalInstance(providerConfig);
+        prepareExistingProvider(globalInstance);
+
+        LlmProvider provider = buildProvider(TEST_PROVIDER_NAME, LlmProviderType.OPENAI);
+        provider.setTokens(Lists.newArrayList("new-token-c", "old-token-a"));
+        provider.setAppend(true);
+        service.addOrUpdate(provider);
+
+        Assertions.assertEquals(Lists.newArrayList("old-token-a", "old-token-b", "new-token-c"),
+            getProviderConfig(globalInstance).get(AiProxyConfig.PROVIDER_API_TOKENS));
+    }
+
+    @Test
+    public void addOrUpdate_appendedEmptyTokensKeepExistedTokens() {
+        Map<String, Object> providerConfig = new HashMap<>();
+        providerConfig.put(AiProxyConfig.PROVIDER_ID, TEST_PROVIDER_NAME);
+        providerConfig.put(AiProxyConfig.PROVIDER_TYPE, LlmProviderType.OPENAI);
+        providerConfig.put(AiProxyConfig.PROVIDER_API_TOKENS, Lists.newArrayList("old-token"));
+        WasmPluginInstance globalInstance = createGlobalInstance(providerConfig);
+        prepareExistingProvider(globalInstance);
+
+        LlmProvider provider = buildProvider(TEST_PROVIDER_NAME, LlmProviderType.OPENAI);
+        provider.setTokens(Collections.emptyList());
+        provider.setAppend(true);
+        service.addOrUpdate(provider);
+
+        Assertions.assertEquals(Lists.newArrayList("old-token"),
+            getProviderConfig(globalInstance).get(AiProxyConfig.PROVIDER_API_TOKENS));
+    }
+
+    @Test
+    public void add_withAppend_throwsValidationException() {
+        LlmProvider provider = buildProvider(TEST_PROVIDER_NAME, LlmProviderType.OPENAI);
+        provider.setTokens(Lists.newArrayList("new-token"));
+        provider.setAppend(true);
+
+        ValidationException exception = Assertions.assertThrows(ValidationException.class,
+            () -> service.add(provider));
+        Assertions.assertTrue(exception.getMessage().contains("append"));
+        verify(wasmPluginInstanceService, never()).addOrUpdateAll(any());
+    }
+
+    @Test
+    public void addOrUpdate_appendWithChangedType_throwsValidationException() {
+        Map<String, Object> providerConfig = new HashMap<>();
+        providerConfig.put(AiProxyConfig.PROVIDER_ID, TEST_PROVIDER_NAME);
+        providerConfig.put(AiProxyConfig.PROVIDER_TYPE, LlmProviderType.OPENAI);
+        providerConfig.put(AiProxyConfig.PROVIDER_API_TOKENS, Lists.newArrayList("old-token"));
+        WasmPluginInstance globalInstance = createGlobalInstance(providerConfig);
+        prepareExistingProvider(globalInstance);
+
+        LlmProvider provider = buildProvider(TEST_PROVIDER_NAME, LlmProviderType.CLAUDE);
+        provider.setTokens(Lists.newArrayList("new-token"));
+        provider.setAppend(true);
+
+        ValidationException exception = Assertions.assertThrows(ValidationException.class,
+            () -> service.addOrUpdate(provider));
+        Assertions.assertTrue(exception.getMessage().contains("provider type"));
+        verify(wasmPluginInstanceService, never()).addOrUpdateAll(any());
+    }
+
+    @Test
     public void addOrUpdate_bedrockSecretsMergeBeforeValidationAndCanBeCleared() {
         Map<String, Object> providerConfig = new HashMap<>();
         providerConfig.put(AiProxyConfig.PROVIDER_ID, TEST_PROVIDER_NAME);

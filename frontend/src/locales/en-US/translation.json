@@ -325,6 +325,7 @@
         "firstByteTimeout": "First-packet Timeout (ms)"
       },
       "leaveBlankToKeep": "Leave blank to keep the current credentials.",
+      "appendToExisting": "New tokens are appended to the existing ones instead of replacing them.",
       "keepTokens": "Keep tokens",
       "clearTokens": "Clear tokens",
       "keepCredentials": "Keep credentials",
