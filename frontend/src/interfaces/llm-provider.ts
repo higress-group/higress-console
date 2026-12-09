@@ -5,6 +5,7 @@ export interface LlmProvider {
   protocol?: string;
   proxyName?: string;
   tokens?: string[];
+  append?: boolean;
   tokenCount?: number;
   awsAccessKeyConfigured?: boolean;
   awsSecretKeyConfigured?: boolean;

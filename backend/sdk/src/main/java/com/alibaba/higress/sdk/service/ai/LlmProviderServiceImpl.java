@@ -21,6 +21,7 @@ import static com.alibaba.higress.sdk.constant.plugin.config.AiProxyConfig.PROVI
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -113,6 +114,10 @@ public class LlmProviderServiceImpl implements LlmProviderService {
     }
 
     private LlmProvider save(LlmProvider provider, boolean createOnly) {
+        if (createOnly && provider.isAppend()) {
+            throw new ValidationException("append is only supported when updating an existing provider.");
+        }
+
         LlmProviderHandler handler = PROVIDER_HANDLERS.get(provider.getType());
         if (handler == null) {
             throw new ValidationException("Provider type " + provider.getType() + " is not supported");
@@ -134,6 +139,9 @@ public class LlmProviderServiceImpl implements LlmProviderService {
             mergeExistedSecrets(provider, existedProvider);
         }
         normalizeTokens(provider, forUpdate ? existedProvider : null);
+        if (forUpdate) {
+            mergeAppendedTokens(provider, existedProvider);
+        }
 
         handler.normalizeConfigs(provider.getRawConfigs(), forUpdate);
 
@@ -511,6 +519,28 @@ public class LlmProviderServiceImpl implements LlmProviderService {
         if (fallbackProvider != null && fallbackProvider.getTokens() != null) {
             provider.setTokens(new ArrayList<>(fallbackProvider.getTokens()));
         }
+    }
+
+    private static void mergeAppendedTokens(LlmProvider provider, LlmProvider existedProvider) {
+        if (!provider.isAppend()) {
+            return;
+        }
+        if (!StringUtils.equals(provider.getType(), existedProvider.getType())) {
+            throw new ValidationException("Cannot change provider type while appending tokens.");
+        }
+
+        // Appending only adds values. An empty token list keeps the existing tokens untouched.
+        LinkedHashSet<String> tokens = new LinkedHashSet<>();
+        if (existedProvider.getTokens() != null) {
+            tokens.addAll(existedProvider.getTokens());
+        }
+        if (provider.getTokens() != null) {
+            tokens.addAll(provider.getTokens());
+        }
+        if (tokens.isEmpty()) {
+            return;
+        }
+        provider.setTokens(new ArrayList<>(tokens));
     }
 
     private static void mergeExistedRawSecret(Map<String, Object> rawConfigs, Map<String, Object> existedRawConfigs,
