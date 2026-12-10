@@ -69,6 +69,10 @@ image:
 imagePullSecrets: []
 name: ""
 
+# Extra environment variables passed to the console container.
+# Use AI_ROUTE_FALLBACK_MAX_REQUEST_BYTES to override the maximum request body size buffered by the AI route
+# fallback mechanism. The value can be a plain byte count or a number with a unit suffix, e.g. 104857600, 100M, 1G.
+# Default: 100M (104857600 bytes).
 podEnvs: {}
 
 podAnnotations: {}
