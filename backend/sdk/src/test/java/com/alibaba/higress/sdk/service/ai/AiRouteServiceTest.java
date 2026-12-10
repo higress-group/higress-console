@@ -28,6 +28,8 @@ import java.util.Collections;
 
 public class AiRouteServiceTest {
 
+	private static final long MAX_REQUEST_BYTES = 100 * 1024 * 1024;
+
 	private VelocityEngine velocityEngine;
 
 	private Template routeFallbackEnvoyFilterConfigTemplate;
@@ -46,6 +48,7 @@ public class AiRouteServiceTest {
 	public void responseCodeIsNullTest() throws Exception {
 		VelocityContext context = new VelocityContext();
 		context.put("responseCodes", null);
+		context.put("maxRequestBytes", MAX_REQUEST_BYTES);
 		StringWriter writer = new StringWriter();
 		routeFallbackEnvoyFilterConfigTemplate.merge(context, writer);
 		String config = writer.toString();
@@ -57,6 +60,7 @@ public class AiRouteServiceTest {
 	public void responseCodeIsEmptyTest() throws Exception {
 		VelocityContext context = new VelocityContext();
 		context.put("responseCodes", Collections.emptyList());
+		context.put("maxRequestBytes", MAX_REQUEST_BYTES);
 		StringWriter writer = new StringWriter();
 		routeFallbackEnvoyFilterConfigTemplate.merge(context, writer);
 		String config = writer.toString();
@@ -68,6 +72,7 @@ public class AiRouteServiceTest {
 	public void responseCodeIs4xxTest() throws Exception {
 		VelocityContext context = new VelocityContext();
 		context.put("responseCodes", Collections.singletonList("4xx"));
+		context.put("maxRequestBytes", MAX_REQUEST_BYTES);
 		StringWriter writer = new StringWriter();
 		routeFallbackEnvoyFilterConfigTemplate.merge(context, writer);
 		String config = writer.toString();
@@ -80,6 +85,7 @@ public class AiRouteServiceTest {
 	public void responseCodeIs5xxTest() throws Exception {
 		VelocityContext context = new VelocityContext();
 		context.put("responseCodes", Collections.singletonList("5xx"));
+		context.put("maxRequestBytes", MAX_REQUEST_BYTES);
 		StringWriter writer = new StringWriter();
 		routeFallbackEnvoyFilterConfigTemplate.merge(context, writer);
 		String config = writer.toString();
@@ -92,11 +98,24 @@ public class AiRouteServiceTest {
 	public void responseCodeIs4xxAnd5xxTest() throws Exception {
 		VelocityContext context = new VelocityContext();
 		context.put("responseCodes", Arrays.asList("4xx", "5xx"));
+		context.put("maxRequestBytes", MAX_REQUEST_BYTES);
 		StringWriter writer = new StringWriter();
 		routeFallbackEnvoyFilterConfigTemplate.merge(context, writer);
 		String config = writer.toString();
 		//System.out.println(writer);
 		Assertions.assertTrue(config.contains("name: \"4xx_response\"") && config.contains("name: \"5xx_response\""));
+	}
+
+	@Test
+	public void maxRequestBytesTest() throws Exception {
+		VelocityContext context = new VelocityContext();
+		context.put("responseCodes", Collections.singletonList("4xx"));
+		context.put("maxRequestBytes", MAX_REQUEST_BYTES);
+		StringWriter writer = new StringWriter();
+		routeFallbackEnvoyFilterConfigTemplate.merge(context, writer);
+		String config = writer.toString();
+		Assertions.assertTrue(config.contains("max_request_bytes: 104857600"));
+		Assertions.assertFalse(config.contains("1024000"));
 	}
 
 }
