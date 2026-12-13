@@ -216,7 +216,7 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
     }
 
     const submitData: any = {
-      ...record,
+      ...(mode === 'edit' ? record : {}),
       name: values.name,
       description: values.description,
       type: values.type,
