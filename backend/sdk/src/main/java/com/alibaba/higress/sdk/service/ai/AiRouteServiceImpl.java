@@ -74,6 +74,9 @@ public class AiRouteServiceImpl implements AiRouteService {
 
     private static final String AI_ROUTE_AUTO_ENABLE_AI_STATS_ENV_KEY = "AI_ROUTE_AUTO_ENABLE_AI_STATS";
     private static final String AI_ROUTE_AUTO_ENABLE_MODEL_ROUTER_ENV_KEY = "AI_ROUTE_AUTO_ENABLE_MODEL_ROUTER";
+    private static final String AI_ROUTE_FALLBACK_MAX_REQUEST_BYTES_ENV_KEY = "AI_ROUTE_FALLBACK_MAX_REQUEST_BYTES";
+
+    private static final long DEFAULT_AI_ROUTE_FALLBACK_MAX_REQUEST_BYTES = 100 * 1024 * 1024;
 
     private static final String ROUTE_FALLBACK_ENVOY_FILTER_CONFIG_PATH = "/templates/envoyfilter-route-fallback.yaml";
 
@@ -100,6 +103,8 @@ public class AiRouteServiceImpl implements AiRouteService {
 
     private final Template routeFallbackEnvoyFilterConfigTemplate;
 
+    private final long fallbackMaxRequestBytes;
+
     public AiRouteServiceImpl(KubernetesModelConverter kubernetesModelConverter,
         KubernetesClientService kubernetesClientService, RouteService routeService,
         LlmProviderService llmProviderService, WasmPluginInstanceService wasmPluginInstanceService) {
@@ -116,6 +121,8 @@ public class AiRouteServiceImpl implements AiRouteService {
         try {
             this.routeFallbackEnvoyFilterConfigTemplate =
                 velocityEngine.getTemplate(ROUTE_FALLBACK_ENVOY_FILTER_CONFIG_PATH, StandardCharsets.UTF_8.name());
+            this.fallbackMaxRequestBytes = EnvUtil.getSizeEnv(AI_ROUTE_FALLBACK_MAX_REQUEST_BYTES_ENV_KEY,
+                DEFAULT_AI_ROUTE_FALLBACK_MAX_REQUEST_BYTES);
             String routeFallbackEnvoyFilterConfig =
                 getRouteFallbackEnvoyFilterConfig(new ArrayList<>(HigressConstants.VALID_FALLBACK_RESPONSE_CODES));
             V1alpha3EnvoyFilter filter =
@@ -469,6 +476,7 @@ public class AiRouteServiceImpl implements AiRouteService {
     private String getRouteFallbackEnvoyFilterConfig(List<String> responseCodes) {
         VelocityContext context = new VelocityContext();
         context.put("responseCodes", responseCodes);
+        context.put("maxRequestBytes", fallbackMaxRequestBytes);
         StringWriter writer = new StringWriter();
         routeFallbackEnvoyFilterConfigTemplate.merge(context, writer);
         return writer.toString();
