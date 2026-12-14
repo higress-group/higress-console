@@ -16,6 +16,7 @@
       - [提交消息](#提交消息)
       - [提交内容](#提交内容)
     - [PR 说明](#pr-说明)
+      - [AI/编程代理实质性参与贡献的强制门禁](#ai编程代理实质性参与贡献的强制门禁)
   - [测试用例贡献](#测试用例贡献)
   - [参与帮助任何事情](#参与帮助任何事情)
   - [代码风格](#代码风格)
@@ -82,7 +83,7 @@
 1. **FORK** Higress 到您的代码仓库。要完成这项工作，您只需单击 [higress-group/higress-console](https://github.com/higress-group/higress-console) 主页右侧的 Fork 按钮。然后你将在 
    中得到你的存储库`https://github.com/<your-username>/higress-console`，其中`your-username`是你的 GitHub 用户名。
 
-2. **克隆** 您自己的代码仓库到本地并进行开发。使用 `git clone git@github.com:<your-username>/higress=console.git` 命令将代码仓库克隆到本地计算机。 然后您可以创建新分支来完成您希望进行的更改。
+2. **克隆** 您自己的代码仓库到本地并进行开发。使用 `git clone git@github.com:<your-username>/higress-console.git` 命令将代码仓库克隆到本地计算机。 然后您可以创建新分支来完成您希望进行的更改。
 
 3. **设置远程** 使用以下两个命令将仓库上游设置为 `git@github.com:higress-group/higress-console.git`：
 
@@ -163,6 +164,19 @@ git config --get user.email
 ### PR 说明
 
 PR 是更改 Higress Console 项目文件的唯一方法。为了帮助审查人更好地理解你的目的，PR 描述不应过于详细。我们鼓励贡献者遵循 [PR 模板](./.github/PULL_REQUEST_TEMPLATE.md) 来完成拉取请求。
+
+#### AI/编程代理实质性参与贡献的强制门禁
+
+如果 AI 或编程代理实质性参与分析、设计、实现、测试或 PR 准备，该贡献在开始实现前**必须**进入 Higress Console 的 issue-spec 工作流。Proposal Issue 和 Design Issue 必须先获得 Higress Console 维护者批准。实现必须遵循已批准的 Design 及其授权的实现 TASK。Design 必须在开始验证前包含具体的 Verification Plan；在请求维护者接受验证或进行审查前，相应的验证 TASK 必须完成并附有证据。
+
+“实质性参与”包括：进行实质性的分析或设计；选择实现或验证方案；生成或实质性改写代码、测试、文档或配置；解释测试结果；或准备实质性的 PR 内容。由作者独立指导并验证的机械式自动补全不一定构成实质性参与。唯一例外是代理仅用于拼写、标点、空白或格式修正，且没有实质性选择或行为影响；作者必须在 PR 中声明并说明该例外。纯人工完成的 PR 不受此规则影响。
+
+`higress-group/higress-console` 的维护者或管理员可选择绕过规划门禁，但必须先通过已认证的 `gh` 验证当前登录身份，以及该身份在规范仓库中的 `role_name` 为 `maintain` 或 `admin`。PR 必须选择“已验证的维护者/管理员例外”，确认 PR 作者与该登录身份一致，记录当前 PR 编号或 URL、登录名、返回的 `role_name` 和 PR 作者（绝不能记录 token），并明确证明每个校验命令均已取消设置 `GH_TOKEN` 和 `GITHUB_TOKEN`，然后说明绕过理由。任何失败、缺失或不匹配的校验都会使该例外失效；接受例外或合并 PR 的维护者必须在取消设置 token 覆盖的情况下独立核验当前实时证据。该例外不豁免 AI 披露、审查、合并要求，也不豁免 Bug 修复的运行时验证。
+
+任何使用 AI 或编程代理的 PR 都必须披露提示词/指令，并提供包含关键决策、主要更改及重要限制的 AI 辅助工作总结。对于受此门禁约束的贡献，经维护者批准的 issue-spec Design Issue 是权威设计载体。未满足门禁的实质性代理辅助 PR 将被安排为**较低审查优先级**，并且**不保证**维护者会及时审查。
+
+定义、当前 issue-spec 命令、执行边界及运行时验证要求以
+[代理辅助贡献规范](./docs/developers/agent-assisted-contributions.md)为准。
 
 ## 测试用例贡献
 

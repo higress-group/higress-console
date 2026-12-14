@@ -1,0 +1,155 @@
+# AGENTS.md
+
+Guidance for AI agents working in this repository.
+
+Higress Console is the web console for the Higress AI gateway. It is a
+Java/Spring Boot control plane plus a React frontend, shipped as a container
+image and a Helm chart. It manages Higress configuration — providers,
+services, routes, domains, certificates, and plugin settings — through the
+Kubernetes API. It does not run a gateway data plane itself; the gateway and
+its Wasm plugins run in a separate Higress installation.
+
+## Mandatory issue-spec gate for agent-assisted changes
+
+Before substantive implementation, determine whether an AI or coding agent is
+materially participating under the
+[agent-assisted contribution policy](docs/developers/agent-assisted-contributions.md).
+For every contribution to which that policy applies:
+
+- do not begin implementation until a Higress Console maintainer has approved
+  both the Proposal Issue and Design Issue; an issue-spec status or agent
+  assertion is not maintainer approval;
+- implement only through TASKs authorized by the approved Design and preserve
+  traceability to the applicable SPECs;
+- ensure the Design contains a concrete Verification Plan before verification
+  begins; and
+- create and complete the corresponding verification TASKs with exact commands,
+  results, evidence locations, and hashes before claiming success or asking
+  maintainers to accept verification or review.
+
+Declare agent participation in the PR template. The policy excludes human-only
+work. Small documentation-only corrections limited to spelling, punctuation,
+whitespace, or formatting (such as typo adjustments) may skip the issue-spec
+workflow when they involve no substantive choice or behavioral effect.
+Agent-assisted bug fixes and material feature work must still follow this gate.
+An authenticated `gh` user with canonical-repository `role_name` of `maintain`
+or `admin` may use the verified maintainer/administrator exception documented
+in the canonical policy. Before bypassing the gate, run the documented `gh`
+identity and collaborator-permission checks, record the login, returned
+`role_name`, actual PR author, and rationale in the PR, and still disclose agent
+participation. The PR author must match the verified login and the PR must
+attest that `GH_TOKEN` and `GITHUB_TOKEN` were unset for every verification
+command; any failed or mismatched check disqualifies the exception. Select the
+matching verified-exception status in the PR template. The accepting or merging
+maintainer must independently validate current live evidence with token
+overrides unset. This exception never waives bug-fix runtime verification.
+
+For work subject to this gate, the maintainer-approved issue-spec Design Issue
+is the authoritative design carrier. Do not create a separate design document
+in the repository; the gate does not require one. Higress Console leaves
+`durable_specs` unset; do not invent a path field or enable repository
+projection without explicit maintainer direction.
+
+The operational manual for creating and updating these artifacts is
+[docs/developers/issue-spec-workflow.md](docs/developers/issue-spec-workflow.md).
+
+## Repository layout
+
+Top-level directories (all paths relative to repo root):
+
+- `backend/` — Java / Spring Boot 2 control plane. Maven multi-module build
+  (`sdk`, `console`); see
+  [Build, test, and verification](#build-test-and-verification).
+  - `backend/console/` — the Spring Boot 2 control-plane module
+    (`com.alibaba.higress.console`).
+    - `backend/console/src/main/java/` — `constant/` (config keys, K8s label
+      and annotation keys), `controller/` (REST controllers and `dto/`
+      business models), `service/` (business services,
+      `service/kubernetes/` for the K8s-facing implementation).
+    - `backend/console/src/main/resources/` — runtime configuration:
+      `application.properties`, `dashboard/*.json`, `landing/index.html`.
+    - `backend/console/src/test/` — JUnit unit tests.
+  - `backend/sdk/` — the shared SDK module (`com.alibaba.higress.sdk`);
+    sources live under `backend/sdk/src/main/java/`.
+  - `backend/style/` — `higress_checkstyle.xml`, `higress_formatter.xml`,
+    `higress_suppressions.xml`, `copyright/`.
+  - `backend/tools/` — bundled MCP server binaries used by the console.
+- `frontend/` — React application built with the ICE (飞冰) framework.
+  - `src/components/` — shared page components
+  - `src/interfaces/` — front/back data models
+  - `src/pages/` — page components
+  - `src/services/` — API call wrappers
+  - `scripts/check-i18n.js` — i18n key checker (not a CI gate)
+- `helm/` — Helm charts for console deployment
+- `tools/` — release and plugin-snapshot scripting, including
+  `render_plugin_snapshot.py` and `test_render_plugin_snapshot.py`
+- `docs/` — developer documentation
+- `.github/` — issue templates, PR template, CI workflows
+- `.agents/`, `.claude/` — issue-spec workflow artifacts generated by
+  `issue-spec init`; do not hand-edit
+
+Backend architecture is three layers, top to bottom: Controller (handles API
+calls, speaks business models), Service (translates business models into
+models the engine understands and invokes the engine), Engine (talks to the
+external system and performs the actual reads and writes).
+
+## Build, test, and verification
+
+These are the CI-enforced gates. A change is not verified until each one that
+applies passes.
+
+| Gate | Command | Run from | Environment |
+|---|---|---|---|
+| Plugin snapshot | `python3 tools/test_render_plugin_snapshot.py` | repo root | Python 3 |
+| Backend package + unit tests + PMD | `mvn clean package -f ./backend/pom.xml -Dpmd.language=en` | repo root | JDK 21 (temurin) |
+| Frontend lint | `npm install && npm run lint` | `frontend/` | Node 16.x |
+
+- The backend targets **Java 8 bytecode** (`<release>8</release>`). New backend
+  code must not use Java 9+ syntax, even though CI builds with JDK 21.
+- **PMD aborts the build.** `maven-pmd-plugin` runs the goal `check` in the
+  `validate` phase with `<failurePriority>2</failurePriority>`, so PMD findings
+  of priority 2 or lower fail the build.
+- **Checkstyle only reports.** `maven-checkstyle-plugin` lives in the
+  `checkstyle` profile, which is auto-activated for JDK `[1.8,)`, and is bound
+  to the `compile` phase with the goal `checkstyle` — the report goal, not
+  `check`. It writes a report using `backend/style/higress_checkstyle.xml`; it
+  does not abort the build on rule violations.
+- Main sources must not contain Chinese characters. The rule lives in
+  `backend/style/higress_checkstyle.xml` and applies to main sources only;
+  test sources are exempt.
+- **Formatting is manual.** No pom in this repository declares a Maven
+  formatter plugin. `backend/style/higress_formatter.xml` is the Eclipse Code
+  Formatter configuration used by the IDEA "Adapter for Eclipse Code
+  Formatter" plugin; formatting is a developer-side step and is not
+  CI-enforced.
+- The console has **no ORM layer** — it reads its configuration from Spring
+  properties and from the Kubernetes ConfigMap that `ConfigService` reads, not
+  from a database. The configuration surface to review is
+  `backend/console/src/main/resources/application.properties` together with
+  the `higress-console.*` keys declared in
+  `backend/console/src/main/java/com/alibaba/higress/console/constant/SystemConfigKey.java`,
+  which are supplied either by Spring properties or by that ConfigMap. Verify
+  such a change by starting the Console and observing the resulting
+  configuration; a green unit-test suite does not show that the configuration
+  took effect.
+- The frontend has **no test framework**. Assert pure functions by running the
+  TypeScript file directly under Node; that requires importing shared modules
+  with `import type` only.
+- `npm run check-i18n` is **not** a gate — its baseline already reports missing
+  keys on an unmodified `main`.
+- The decisive evidence for a runtime-behavior claim is the real Console
+  running against a real gateway, not a green unit-test suite.
+
+### Before you commit
+
+- [ ] Every applicable gate above passes, and the exact command and result are
+      recorded in the verification TASK.
+- [ ] If the change touches the console configuration surface
+      (`backend/console/src/main/resources/application.properties`, or a
+      `higress-console.*` configuration key), the Console was started and the
+      resulting configuration observed — this is not covered by the unit-test
+      suite.
+- [ ] The PR template is filled in completely, including the agent
+      participation declaration and the AI coding disclosure.
+- [ ] `git config --get user.name` and `git config --get user.email` match the
+      GitHub identity you are contributing as.
