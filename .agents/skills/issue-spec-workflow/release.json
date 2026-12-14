@@ -1,0 +1,61 @@
+{
+  "schema": "issue-spec.generated-workflow/v1",
+  "release": "development",
+  "source_revision": "unknown",
+  "requirements_skill_content_id": "sha256:35e55ba3b52b377acbd36ca4305cd958e3bd593008d576a7a82c9b06ab862ed1",
+  "content_digest": "sha256:bc17607fb08e135a8f55d4e47dcc1af3faa42a2ef569ba61a35993527fa7be9b",
+  "files": [
+    {
+      "path": ".agents/skills/issue-spec-apply/SKILL.md",
+      "sha256": "ab7e395db75e8f31c0e7dc2fd857ef3be4932070d0d24c266f1c13b92627479d"
+    },
+    {
+      "path": ".agents/skills/issue-spec-feedback/SKILL.md",
+      "sha256": "247843d9acd7ae4fe8cb72289ab357c16bd665021f86df859505f985f98a7a72"
+    },
+    {
+      "path": ".agents/skills/issue-spec-github/SKILL.md",
+      "sha256": "a2a1cfeb647e737f66dbbbd97a53cfc752c84395ee4f6f080d7bfab3ee48d7d5"
+    },
+    {
+      "path": ".agents/skills/issue-spec-propose/SKILL.md",
+      "sha256": "d6bd3947b76ab76e10906bd7cca6e77506f5c0a8cf7951d26b7154d882c36638"
+    },
+    {
+      "path": ".agents/skills/issue-spec-workflow/SKILL.md",
+      "sha256": "bcc90e8c344a8d320a8ffabcacff239d275f016f7ea365b34bf3bf4daa24a130"
+    },
+    {
+      "path": ".agents/skills/issue-spec-workflow/references/durable-maintenance.md",
+      "sha256": "9bb0eebc211468f2a8d660fd25099a6025c581e6c8712154a624227a48a4a29a"
+    },
+    {
+      "path": ".agents/skills/issue-spec-workflow/references/implementation-review.md",
+      "sha256": "1f818da4b1a1487ce44d99c1d5a24b7f5eb6685bd34a4aee4c1940685193e0a3"
+    },
+    {
+      "path": ".agents/skills/issue-spec-workflow/references/planning-scope.md",
+      "sha256": "67ae75e10c4d947567ac1569d57b285df565d2fa453618e38ecd2637ccefd35b"
+    },
+    {
+      "path": ".agents/skills/issue-spec-workflow/references/progressive-reading.md",
+      "sha256": "98939e83de6372616f94baf4808957bcf2619ae2fb8ef4d376f9e59c09886810"
+    },
+    {
+      "path": ".agents/skills/issue-spec-workflow/references/question-decisions.md",
+      "sha256": "93899546bdd3602d6f0e53049a20e8ac302ebc5c9f936d6704cfe2f90f87c518"
+    },
+    {
+      "path": ".agents/skills/issue-spec-workflow/references/workflow-feedback.md",
+      "sha256": "aff8d95d905aa39c10f78a0cb605582f7d55766478b74cb42bf31f909d70e06a"
+    },
+    {
+      "path": ".claude/commands/issue-spec/apply.md",
+      "sha256": "929f5071c519160214ead73e7bded944586401b5c43d9ba32669160c2be31cf7"
+    },
+    {
+      "path": ".claude/commands/issue-spec/propose.md",
+      "sha256": "aa5d02375f5b4e6f0e5f031a9a6e2143c6cacfbf15c16def1d8a43eca5564fdc"
+    }
+  ]
+}
