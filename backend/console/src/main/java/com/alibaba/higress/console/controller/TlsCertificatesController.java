@@ -100,7 +100,7 @@ public class TlsCertificatesController {
         @ApiResponse(responseCode = "500", description = "Internal server error")})
     public ResponseEntity<Response<TlsCertificate>> put(@PathVariable("name") @NotBlank String certificateName,
         @RequestBody TlsCertificate certificate) {
-        if (StringUtils.isNotEmpty(certificate.getName())) {
+        if (StringUtils.isEmpty(certificate.getName())) {
             certificate.setName(certificateName);
         } else if (!StringUtils.equals(certificateName, certificate.getName())) {
             throw new ValidationException("TlsCertificate name in the URL doesn't match the one in the body.");

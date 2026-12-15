@@ -95,7 +95,7 @@ public class AiRoutesController {
         @ApiResponse(responseCode = "500", description = "Internal server error")})
     public ResponseEntity<Response<AiRoute>> put(@PathVariable("name") @NotBlank String name,
         @RequestBody AiRoute route) {
-        if (StringUtils.isNotEmpty(route.getName())) {
+        if (StringUtils.isEmpty(route.getName())) {
             route.setName(name);
         } else if (!StringUtils.equals(name, route.getName())) {
             throw new ValidationException("Route name in the URL doesn't match the one in the body.");
