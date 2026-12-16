@@ -26,6 +26,10 @@ header:
     - 'backend/**/*.yaml'
     - 'backend/.mvn/**'
     - 'frontend/**' # Skip checking the frontend project temporarily.
+    - '.claude/**'
+    - '.agents/**'
+    - '.issue-spec/**'
+    - 'issue-spec/**'
 
   comment: on-failure
 dependency:

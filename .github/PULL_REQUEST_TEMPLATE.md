@@ -1,14 +1,144 @@
-### Ⅰ. Describe what this PR did
+<!--
+Please read the contributing guidelines before submitting this pull request.
+Complete every applicable field. For each non-applicable category, write N/A
+and explain why; one explanation may cover multiple fields when it is clear.
+-->
+
+## I. Summary
+
+<!-- What changed, why, and any compatibility or migration impact? -->
 
 
-### Ⅱ. Does this pull request fix one issue?
-<!-- If that, add "fixes #xxx" below in the next line, for example, fixes #97. -->
+## II. Related issue
+
+<!-- Use "Fixes #123" when this PR closes an issue, or explain N/A. -->
 
 
-### Ⅲ. Why don't you add test cases (unit test/integration test)? 
+## III. Test cases
+
+<!-- Why were no test cases added (unit test / integration test), or N/A with explanation? -->
 
 
-### Ⅳ. Describe how to verify it
+## IV. Agent participation and issue-spec gate
+
+See the [agent-assisted contribution policy](https://github.com/higress-group/higress-console/blob/main/docs/developers/agent-assisted-contributions.md).
+Materially agent-assisted PRs that miss the gate receive low review priority,
+and timely maintainer review is not guaranteed; this author declaration is the
+deterministic prioritization signal.
+Choose exactly one participation declaration:
+
+- [ ] **No agent participation:** This PR is human-only.
+- [ ] **Trivial agent-use exception:** Agent use was limited to spelling,
+      punctuation, whitespace, or formatting with no substantive choice or
+      behavioral effect; the explanation is below.
+- [ ] **Verified maintainer/administrator exception:** Material agent
+      participation occurred, and authenticated `gh` verification confirmed a
+      `role_name` of `maintain` or `admin` on `higress-group/higress-console`,
+      and the verified login matches this PR's GitHub author; record the
+      required evidence and rationale below.
+- [ ] **Material agent participation:** An AI or coding agent materially
+      participated in analysis, design, implementation, testing, or PR
+      preparation.
+
+For material participation that does not use the verified maintainer/administrator
+exception, check each timed obligation:
+
+- [ ] **Before implementation began:** A Higress Console maintainer had
+      approved the Proposal and Design Issues, and authorized implementation
+      TASKs linked the work to the applicable SPECs.
+- [ ] **Before verification began:** The Design contained a concrete
+      Verification Plan.
+- [ ] **Before requesting maintainer review or acceptance:** Applicable
+      implementation and verification TASKs were `done` with exact commands,
+      results, evidence links, and hashes.
+
+Then choose exactly one overall gate status:
+
+- [ ] Complete: all three timed obligations above were satisfied.
+- [ ] Noncompliant: one or more obligations were not satisfied; explain below.
+- [ ] Verified exception: material agent participation used the
+      verified-maintainer/administrator exception; provide the required evidence
+      and rationale below.
+- [ ] N/A because the PR is human-only or qualifies for the trivial exception.
+
+**Gate-status explanation (or N/A):**
+
+**Trivial-exception explanation (or N/A):**
 
 
-### Ⅴ. Special notes for reviews
+**Verified maintainer/administrator exception evidence (or N/A):**
+<!-- Required when the verified exception is checked; otherwise write N/A. Run the policy's commands with GH_TOKEN and GITHUB_TOKEN unset after this PR is created but before requesting review. Record this PR's number or URL, the authenticated login, returned `role_name` of `maintain` or `admin`, and the author returned by `gh pr view`; the two logins must match. Explicitly attest that both token override variables were unset for every verification command. Never paste a token. The accepting or merging maintainer independently validates the current live evidence. -->
+
+- This PR's number or URL:
+- Authenticated `gh` login:
+- Canonical-repository `role_name`:
+- Actual PR author from `gh pr view`:
+- Login/author match:
+- Token override attestation (`GH_TOKEN` and `GITHUB_TOKEN` were unset for every verification command; required: `yes`):
+- Bypass rationale:
+- Maintainer live validation (review URL or N/A until performed):
+
+
+**Approved Proposal Issue URL (or N/A with explanation):**
+
+
+**Approved Design Issue URL (or N/A with explanation):**
+
+
+**Maintainer approval link(s) (or N/A with explanation):**
+
+
+**Authorized implementation TASK link(s) (or N/A with explanation):**
+
+
+**Verification Plan and verification TASK/evidence link(s) (or N/A with explanation):**
+
+
+## V. How to verify it
+
+**Test and deterministic rerun commands (or N/A with explanation):**
+
+```text
+
+```
+
+**Environment and configuration (or N/A with explanation):**
+<!-- Include the OS and architecture, and the JDK 21, Node 16, and Python 3 versions used. -->
+
+**Exact tested revision, configuration, and expected/actual results (or N/A with explanation):**
+
+
+**Baseline reproduction evidence for bug fixes (or N/A with explanation):**
+<!-- Link the affected/pre-fix result, using the same inputs and configuration as the fixed run. -->
+
+**Fixed-version verification evidence for bug fixes (or N/A with explanation):**
+<!-- Link the expected/actual results, assertions, logs, and the hash of the persisted configuration fragment or captured page assertion output. -->
+
+**Configuration surface review (or N/A with explanation):**
+<!-- Required when the change touches backend/console/src/main/resources/application.properties or a higress-console.* configuration key (see SystemConfigKey). The console has no ORM layer; its configuration comes from Spring properties and from the Kubernetes ConfigMap that ConfigService reads. Verify by starting the Console and observing the resulting configuration; a green unit-test suite does not show that the configuration took effect. -->
+
+
+## VI. Special notes for reviewers
+
+<!-- Call out risk, compatibility, limitations, follow-up work, or review focus. -->
+
+
+## VII. AI coding disclosure
+
+<!--
+Required whenever an AI or coding agent was used, including the trivial-use
+exception. Human-only PRs should write N/A. Do not include credentials or
+sensitive data.
+-->
+
+**Tool(s) used (or N/A):**
+
+
+### Prompts or instructions
+
+<!-- Paste or link the prompts/instructions given to the tool, with secrets removed. -->
+
+
+### AI-assisted work summary
+
+<!-- Include key decisions, major changes, and important considerations or limitations. -->
