@@ -9,7 +9,7 @@ import { getGatewayServices } from '@/services/service';
 import { RedoOutlined } from '@ant-design/icons';
 import { Button, Drawer, Form, Input, Select, Space, Switch, message } from 'antd';
 import { useWatch } from 'antd/es/form/Form';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { getServiceTypeMap, SERVICE_TYPE, SERVICE_TYPES, DB_TYPE_OPTIONS } from '../constant';
 
@@ -38,13 +38,24 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
   const [allBackendServiceList, setAllBackendServiceList] = useState<any[]>([]);
   const [consumerList, setConsumerList] = useState<any[]>([]);
 
-  useEffect(() => {
-    if (visible && mode === 'edit') {
-      getMcpServer(name).then((res) => {
-        setRecord(res);
-      });
-    }
-  }, [visible]);
+  const editPending = mode === 'edit' && (!record || record.name !== name);
+
+  useLayoutEffect(() => {
+    setRecord(null);
+    if (!visible) return;
+    form.resetFields();
+    if (mode !== 'edit' || !name) return;
+
+    let active = true;
+    getMcpServer(name).then((res) => {
+      if (active && res?.name === name) setRecord(res);
+    }).catch(() => {
+      // The request interceptor reports errors. Keep submission disabled.
+    });
+    return () => {
+      active = false;
+    };
+  }, [visible, mode, name, form]);
 
   // 解析下拉选中的 "name:port" 字符串到原始服务对象。
   // 兼容 Nacos 等场景下服务名本身带冒号（如 group:service），不能简单 split(':')[0]。
@@ -86,50 +97,46 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
   }, [originalBackendServiceList, selectedService, serviceType]);
 
   // 监听 record 变化，重置表单
-  useEffect(() => {
-    if (visible) {
-      if (mode === 'create') {
-        form.resetFields();
-      } else {
-        const formValues: any = {
-          ...record,
-          service: record?.services?.[0]?.name,
-          consumerAuth: record?.consumerAuthInfo?.enable || false,
-          domains: record?.domains?.[0],
-          allowedConsumers: record?.consumerAuthInfo?.allowedConsumers || [],
-        };
+  useLayoutEffect(() => {
+    if (visible && mode === 'edit' && !editPending) {
+      const formValues: any = {
+        ...record,
+        service: record?.services?.[0]?.name,
+        consumerAuth: record?.consumerAuthInfo?.enable || false,
+        domains: record?.domains?.[0],
+        allowedConsumers: record?.consumerAuthInfo?.allowedConsumers || [],
+      };
 
-        // DB 类型数据回填
-        if (record?.type === SERVICE_TYPE.DB && record.dbConfig) {
-          formValues.db_type = record.dbType;
-          formValues.db_user_name = record.dbConfig.username;
-          formValues.db_password = record.dbConfig.password;
-          formValues.db_database = record.dbConfig.dbname; // 兼容 dbname 字段
-          formValues.db_server_host = record.dbConfig.host;
-          formValues.db_server_port = record.dbConfig.port;
+      // DB 类型数据回填
+      if (record?.type === SERVICE_TYPE.DB && record.dbConfig) {
+        formValues.db_type = record.dbType;
+        formValues.db_user_name = record.dbConfig.username;
+        formValues.db_password = record.dbConfig.password;
+        formValues.db_database = record.dbConfig.dbname; // 兼容 dbname 字段
+        formValues.db_server_host = record.dbConfig.host;
+        formValues.db_server_port = record.dbConfig.port;
 
-          // 将 otherParams 对象转换为字符串格式
-          if (record.dbConfig.otherParams && typeof record.dbConfig.otherParams === 'object') {
-            const otherParamsStr = Object.entries(record.dbConfig.otherParams as Record<string, any>)
-              .map(([key, value]) => `${key}=${value}`)
-              .join('&');
-            formValues.db_other_params = otherParamsStr;
-          } else {
-            formValues.db_other_params = record.dbConfig.otherParams || '';
-          }
+        // 将 otherParams 对象转换为字符串格式
+        if (record.dbConfig.otherParams && typeof record.dbConfig.otherParams === 'object') {
+          const otherParamsStr = Object.entries(record.dbConfig.otherParams as Record<string, any>)
+            .map(([key, value]) => `${key}=${value}`)
+            .join('&');
+          formValues.db_other_params = otherParamsStr;
+        } else {
+          formValues.db_other_params = record.dbConfig.otherParams || '';
         }
-
-        // 直接路由类型数据回填
-        if (record?.type === SERVICE_TYPE.DIRECT_ROUTE && record.directRouteConfig) {
-          formValues.directRoute_service = record?.services?.[0]?.name;
-          formValues.directRoute_transportType = record.directRouteConfig.transportType;
-          formValues.directRoute_path = record.directRouteConfig.path;
-        }
-
-        form.setFieldsValue(formValues);
       }
+
+      // 直接路由类型数据回填
+      if (record?.type === SERVICE_TYPE.DIRECT_ROUTE && record.directRouteConfig) {
+        formValues.directRoute_service = record?.services?.[0]?.name;
+        formValues.directRoute_transportType = record.directRouteConfig.transportType;
+        formValues.directRoute_path = record.directRouteConfig.path;
+      }
+
+      form.setFieldsValue(formValues);
     }
-  }, [visible, mode, record, form]);
+  }, [visible, mode, editPending, record, form]);
 
   // 获取域名列表（全量）
   const getDomainList = async () => {
@@ -207,6 +214,8 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
 
   // 表单提交
   const handleFinish = (values: any) => {
+    if (!visible || editPending || (mode === 'edit' && values.name !== name)) return;
+
     // 根据服务类型确定使用哪个服务字段；统一通过 resolveBackendService 兼容名字带冒号的服务（如 Nacos 的 group:service）
     const rawValue = values.type === SERVICE_TYPE.DIRECT_ROUTE ? values.directRoute_service : values.service;
     const service = resolveBackendService(rawValue);
@@ -300,13 +309,13 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
       extra={
         <Space>
           <Button onClick={onClose}>{t('mcp.form.cancel')}</Button>
-          <Button type="primary" onClick={() => form.submit()}>
+          <Button type="primary" disabled={editPending} onClick={() => form.submit()}>
             {t('mcp.form.ok') || '确定'}
           </Button>
         </Space>
       }
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish}>
+      <Form form={form} layout="vertical" disabled={editPending} onFinish={handleFinish}>
         <Form.Item
           label={t('mcp.form.name')}
           name="name"
