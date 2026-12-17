@@ -7,9 +7,9 @@ import { getGatewayDomains } from '@/services/domain';
 import { getMcpServer } from '@/services/mcp';
 import { getGatewayServices } from '@/services/service';
 import { RedoOutlined } from '@ant-design/icons';
-import { Button, Drawer, Form, Input, Select, Space, Switch, message } from 'antd';
+import { Alert, Button, Drawer, Form, Input, Select, Space, Switch, message } from 'antd';
 import { useWatch } from 'antd/es/form/Form';
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { getServiceTypeMap, SERVICE_TYPE, SERVICE_TYPES, DB_TYPE_OPTIONS } from '../constant';
 
@@ -38,24 +38,33 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
   const [allBackendServiceList, setAllBackendServiceList] = useState<any[]>([]);
   const [consumerList, setConsumerList] = useState<any[]>([]);
 
-  const editPending = mode === 'edit' && (!record || record.name !== name);
+  const requestId = useRef(0);
+  const [attempt, setAttempt] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const editPending = mode === 'edit' && !record;
 
   useLayoutEffect(() => {
     setRecord(null);
-    if (!visible) return;
-    form.resetFields();
-    if (mode !== 'edit' || !name) return;
-
-    let active = true;
-    getMcpServer(name).then((res) => {
-      if (active && res?.name === name) setRecord(res);
-    }).catch(() => {
-      // The request interceptor reports errors. Keep submission disabled.
-    });
+    setLoadFailed(false);
+    if (visible) form.resetFields();
     return () => {
-      active = false;
+      requestId.current += 1;
     };
-  }, [visible, mode, name, form]);
+  }, [visible, mode, name, attempt, form]);
+
+  useEffect(() => {
+    if (!visible || mode !== 'edit' || !name) return;
+
+    const id = requestId.current;
+    getMcpServer(name).then((res) => {
+      if (id !== requestId.current) return;
+      // The API can strip the route prefix and .internal from the response name.
+      if (res?.type) setRecord({ ...res, name });
+      else setLoadFailed(true);
+    }).catch(() => {
+      if (id === requestId.current) setLoadFailed(true);
+    });
+  }, [visible, mode, name, attempt]);
 
   // 解析下拉选中的 "name:port" 字符串到原始服务对象。
   // 兼容 Nacos 等场景下服务名本身带冒号（如 group:service），不能简单 split(':')[0]。
@@ -214,7 +223,7 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
 
   // 表单提交
   const handleFinish = (values: any) => {
-    if (!visible || editPending || (mode === 'edit' && values.name !== name)) return;
+    if (!visible || editPending) return;
 
     // 根据服务类型确定使用哪个服务字段；统一通过 resolveBackendService 兼容名字带冒号的服务（如 Nacos 的 group:service）
     const rawValue = values.type === SERVICE_TYPE.DIRECT_ROUTE ? values.directRoute_service : values.service;
@@ -226,7 +235,7 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
 
     const submitData: any = {
       ...(mode === 'edit' ? record : {}),
-      name: values.name,
+      name: mode === 'edit' ? name : values.name,
       description: values.description,
       type: values.type,
       services: [
@@ -309,12 +318,21 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
       extra={
         <Space>
           <Button onClick={onClose}>{t('mcp.form.cancel')}</Button>
-          <Button type="primary" disabled={editPending} onClick={() => form.submit()}>
-            {t('mcp.form.ok') || '确定'}
+          <Button type="primary" disabled={editPending} loading={editPending && !loadFailed} onClick={() => form.submit()}>
+            {t(editPending && !loadFailed ? 'mcp.form.loading' : 'mcp.form.ok')}
           </Button>
         </Space>
       }
     >
+      {editPending && loadFailed && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={t('mcp.form.loadFailed')}
+          action={<Button size="small" onClick={() => setAttempt((value) => value + 1)}>{t('mcp.form.retry')}</Button>}
+        />
+      )}
       <Form form={form} layout="vertical" disabled={editPending} onFinish={handleFinish}>
         <Form.Item
           label={t('mcp.form.name')}
