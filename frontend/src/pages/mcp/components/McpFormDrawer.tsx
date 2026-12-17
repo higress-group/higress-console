@@ -7,9 +7,9 @@ import { getGatewayDomains } from '@/services/domain';
 import { getMcpServer } from '@/services/mcp';
 import { getGatewayServices } from '@/services/service';
 import { RedoOutlined } from '@ant-design/icons';
-import { Button, Drawer, Form, Input, Select, Space, Switch, message } from 'antd';
+import { Alert, Button, Drawer, Form, Input, Select, Space, Switch, message } from 'antd';
 import { useWatch } from 'antd/es/form/Form';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { getServiceTypeMap, SERVICE_TYPE, SERVICE_TYPES, DB_TYPE_OPTIONS } from '../constant';
 
@@ -38,13 +38,33 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
   const [allBackendServiceList, setAllBackendServiceList] = useState<any[]>([]);
   const [consumerList, setConsumerList] = useState<any[]>([]);
 
+  const requestId = useRef(0);
+  const [attempt, setAttempt] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const editPending = mode === 'edit' && !record;
+
+  useLayoutEffect(() => {
+    setRecord(null);
+    setLoadFailed(false);
+    if (visible) form.resetFields();
+    return () => {
+      requestId.current += 1;
+    };
+  }, [visible, mode, name, attempt, form]);
+
   useEffect(() => {
-    if (visible && mode === 'edit') {
-      getMcpServer(name).then((res) => {
-        setRecord(res);
-      });
-    }
-  }, [visible]);
+    if (!visible || mode !== 'edit' || !name) return;
+
+    const id = requestId.current;
+    getMcpServer(name).then((res) => {
+      if (id !== requestId.current) return;
+      // The API can strip the route prefix and .internal from the response name.
+      if (res?.type) setRecord({ ...res, name });
+      else setLoadFailed(true);
+    }).catch(() => {
+      if (id === requestId.current) setLoadFailed(true);
+    });
+  }, [visible, mode, name, attempt]);
 
   // 解析下拉选中的 "name:port" 字符串到原始服务对象。
   // 兼容 Nacos 等场景下服务名本身带冒号（如 group:service），不能简单 split(':')[0]。
@@ -86,50 +106,46 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
   }, [originalBackendServiceList, selectedService, serviceType]);
 
   // 监听 record 变化，重置表单
-  useEffect(() => {
-    if (visible) {
-      if (mode === 'create') {
-        form.resetFields();
-      } else {
-        const formValues: any = {
-          ...record,
-          service: record?.services?.[0]?.name,
-          consumerAuth: record?.consumerAuthInfo?.enable || false,
-          domains: record?.domains?.[0],
-          allowedConsumers: record?.consumerAuthInfo?.allowedConsumers || [],
-        };
+  useLayoutEffect(() => {
+    if (visible && mode === 'edit' && !editPending) {
+      const formValues: any = {
+        ...record,
+        service: record?.services?.[0]?.name,
+        consumerAuth: record?.consumerAuthInfo?.enable || false,
+        domains: record?.domains?.[0],
+        allowedConsumers: record?.consumerAuthInfo?.allowedConsumers || [],
+      };
 
-        // DB 类型数据回填
-        if (record?.type === SERVICE_TYPE.DB && record.dbConfig) {
-          formValues.db_type = record.dbType;
-          formValues.db_user_name = record.dbConfig.username;
-          formValues.db_password = record.dbConfig.password;
-          formValues.db_database = record.dbConfig.dbname; // 兼容 dbname 字段
-          formValues.db_server_host = record.dbConfig.host;
-          formValues.db_server_port = record.dbConfig.port;
+      // DB 类型数据回填
+      if (record?.type === SERVICE_TYPE.DB && record.dbConfig) {
+        formValues.db_type = record.dbType;
+        formValues.db_user_name = record.dbConfig.username;
+        formValues.db_password = record.dbConfig.password;
+        formValues.db_database = record.dbConfig.dbname; // 兼容 dbname 字段
+        formValues.db_server_host = record.dbConfig.host;
+        formValues.db_server_port = record.dbConfig.port;
 
-          // 将 otherParams 对象转换为字符串格式
-          if (record.dbConfig.otherParams && typeof record.dbConfig.otherParams === 'object') {
-            const otherParamsStr = Object.entries(record.dbConfig.otherParams as Record<string, any>)
-              .map(([key, value]) => `${key}=${value}`)
-              .join('&');
-            formValues.db_other_params = otherParamsStr;
-          } else {
-            formValues.db_other_params = record.dbConfig.otherParams || '';
-          }
+        // 将 otherParams 对象转换为字符串格式
+        if (record.dbConfig.otherParams && typeof record.dbConfig.otherParams === 'object') {
+          const otherParamsStr = Object.entries(record.dbConfig.otherParams as Record<string, any>)
+            .map(([key, value]) => `${key}=${value}`)
+            .join('&');
+          formValues.db_other_params = otherParamsStr;
+        } else {
+          formValues.db_other_params = record.dbConfig.otherParams || '';
         }
-
-        // 直接路由类型数据回填
-        if (record?.type === SERVICE_TYPE.DIRECT_ROUTE && record.directRouteConfig) {
-          formValues.directRoute_service = record?.services?.[0]?.name;
-          formValues.directRoute_transportType = record.directRouteConfig.transportType;
-          formValues.directRoute_path = record.directRouteConfig.path;
-        }
-
-        form.setFieldsValue(formValues);
       }
+
+      // 直接路由类型数据回填
+      if (record?.type === SERVICE_TYPE.DIRECT_ROUTE && record.directRouteConfig) {
+        formValues.directRoute_service = record?.services?.[0]?.name;
+        formValues.directRoute_transportType = record.directRouteConfig.transportType;
+        formValues.directRoute_path = record.directRouteConfig.path;
+      }
+
+      form.setFieldsValue(formValues);
     }
-  }, [visible, mode, record, form]);
+  }, [visible, mode, editPending, record, form]);
 
   // 获取域名列表（全量）
   const getDomainList = async () => {
@@ -207,6 +223,8 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
 
   // 表单提交
   const handleFinish = (values: any) => {
+    if (!visible || editPending) return;
+
     // 根据服务类型确定使用哪个服务字段；统一通过 resolveBackendService 兼容名字带冒号的服务（如 Nacos 的 group:service）
     const rawValue = values.type === SERVICE_TYPE.DIRECT_ROUTE ? values.directRoute_service : values.service;
     const service = resolveBackendService(rawValue);
@@ -216,8 +234,8 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
     }
 
     const submitData: any = {
-      ...record,
-      name: values.name,
+      ...(mode === 'edit' ? record : {}),
+      name: mode === 'edit' ? name : values.name,
       description: values.description,
       type: values.type,
       services: [
@@ -300,13 +318,22 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
       extra={
         <Space>
           <Button onClick={onClose}>{t('mcp.form.cancel')}</Button>
-          <Button type="primary" onClick={() => form.submit()}>
-            {t('mcp.form.ok') || '确定'}
+          <Button type="primary" disabled={editPending} loading={editPending && !loadFailed} onClick={() => form.submit()}>
+            {t(editPending && !loadFailed ? 'mcp.form.loading' : 'mcp.form.ok')}
           </Button>
         </Space>
       }
     >
-      <Form form={form} layout="vertical" onFinish={handleFinish}>
+      {editPending && loadFailed && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={t('mcp.form.loadFailed')}
+          action={<Button size="small" onClick={() => setAttempt((value) => value + 1)}>{t('mcp.form.retry')}</Button>}
+        />
+      )}
+      <Form form={form} layout="vertical" disabled={editPending} onFinish={handleFinish}>
         <Form.Item
           label={t('mcp.form.name')}
           name="name"
