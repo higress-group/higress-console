@@ -16,8 +16,11 @@ import java.util.List;
 
 import com.alibaba.higress.sdk.model.route.UpstreamService;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
+import lombok.ToString;
 
 /**
  * @author lvshui
@@ -50,10 +53,22 @@ public class McpServer {
      * type = "DATABASE"
      */
     @Schema(description = "Database config. For DB type server, it is required")
+    @ToString.Exclude
     private McpServerDBConfig dbConfig;
 
     @Schema(description = "Database type", allowableValues = {"MYSQL", "POSTGRESQL", "SQLITE", "CLICKHOUSE"})
     private McpServerDBTypeEnum dbType;
+
+    @Schema(description = "HTTP Basic username for the database MCP endpoint, independent of the database login")
+    private String mcpUsername;
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    @ToString.Exclude
+    @Schema(description = "MCP endpoint password. Omit to retain the password for an unchanged username.")
+    private String mcpPassword;
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Boolean mcpPasswordConfigured;
 
     /**
      * type= "DIRECT_ROUTE"

@@ -151,39 +151,29 @@ const MCPDetailPage: React.FC = () => {
     }
   };
 
-  const generateJson = (type: 'http' | 'sse') => {
-    if (type === 'http') {
-      return `{
-  "mcpServers": {
-    "${name}": {
-      "url": "${apiGatewayUrl}/mcp-servers/${name}",
-      "type": "http"
-    }
-  }
-}`;
-    }
-    if (type === 'sse') {
-      return `{
-  "mcpServers": {
-    "${name}": {
-      "url": "${apiGatewayUrl}/mcp-servers/${name}/sse",
-      "type": "sse"
-    }
-  }
-}`;
-    }
-    return '{}';
-  };
+  const isDatabase = mcpData?.type === SERVICE_TYPE.DB;
+  const basicAuthHelp = mcpData?.mcpPasswordConfigured && mcpData?.mcpUsername
+    ? t('mcp.detail.basicAuthHelp') : t('mcp.detail.basicAuthMissing');
 
   useEffect(() => {
-    if (apiGatewayUrl && name) {
-      setHttpJson(generateJson('http'));
-      setSseJson(generateJson('sse'));
-    } else {
+    if (!apiGatewayUrl || !name) {
       setHttpJson('');
       setSseJson('');
+      return;
     }
-  }, [apiGatewayUrl, name]);
+    const generateJson = (type: 'http' | 'sse') => JSON.stringify({
+      mcpServers: {
+        [name]: {
+          url: `${apiGatewayUrl}/mcp-servers/${name}${type === 'sse' ? '/sse' : ''}`,
+          type,
+          ...(isDatabase && { headers: { Authorization: 'Basic <base64(MCP_USERNAME:MCP_PASSWORD)>' } }),
+        },
+      },
+    }, null, 2);
+
+    setHttpJson(generateJson('http'));
+    setSseJson(generateJson('sse'));
+  }, [apiGatewayUrl, name, isDatabase]);
 
   // 复制兼容 http/https
   const handleCopy = async (text: string) => {
@@ -262,6 +252,7 @@ const MCPDetailPage: React.FC = () => {
                 </Card>
 
                 <Card title={t('mcp.detail.endpointInfo')} bordered style={{ marginTop: 16 }}>
+                  {isDatabase && <p>{basicAuthHelp}</p>}
                   <Descriptions column={2}>
                     <Descriptions.Item label={t('mcp.detail.sseEndpoint')}>
                       {`${apiGatewayUrl || 'http://<higress-gateway-ip>'}/mcp-servers/${name}/sse`}
@@ -340,6 +331,7 @@ const MCPDetailPage: React.FC = () => {
                 </Card>
 
                 <Card title={t('mcp.detail.connectMcp')} bordered style={{ marginTop: 16 }}>
+                  {isDatabase && <p>{basicAuthHelp}</p>}
                   <div style={{ marginBottom: 24 }}>
                     <div style={{ fontWeight: 'bold', marginBottom: 8 }}>{t('mcp.detail.step1')}</div>
                     <Tabs

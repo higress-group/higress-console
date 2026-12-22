@@ -72,6 +72,8 @@ public class DatabaseDetailStrategy extends AbstractMcpServerDetailStrategy {
             result.setDbType(McpServerDBTypeEnum.fromValue(server.getConfig().getDbType()));
             McpServerDBConfig dbConfig = McpServerDBConfigDsnConverter.fromDsn(server.getConfig().getDsn(), result.getDbType());
             result.setDbConfig(dbConfig);
+            result.setMcpUsername(server.getConfig().getUsername());
+            result.setMcpPasswordConfigured(StringUtils.isNotBlank(server.getConfig().getPassword()));
             result.setRawConfigurations(buildDatabaseToolsConfig(name, server.getConfig().getDbType()));
         }
     }
