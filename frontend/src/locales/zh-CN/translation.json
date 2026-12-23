@@ -1017,6 +1017,7 @@
       "delete": "删除",
       "consumerAuth": "请求认证",
       "basicAuthHelp": "通过 HTTPS 连接。将示例中的占位符替换为 MCP 用户名和密码按“用户名:密码”拼接后的 Base64 编码。请勿使用数据库账号。",
+      "basicAuthTlsRequired": "请先绑定域名并启用 HTTPS，再连接数据库 MCP 服务。启用 HTTPS 后将显示 Basic 认证配置和安装命令。",
       "basicAuthMissing": "此服务缺少 MCP 访问凭据。请编辑服务，设置独立的 MCP 用户名和密码后保存。",
       "endpointInfo": "接入点信息",
       "sseEndpoint": "SSE接入点",

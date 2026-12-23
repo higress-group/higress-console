@@ -13,6 +13,7 @@ const SECRET_KEY_NAMES = new Set([
   'cookie',
   'setcookie',
   'password',
+  'mcppassword',
   'clientsecret',
   'privatekey',
   'apikey',
@@ -23,7 +24,7 @@ const SECRET_KEY_NAMES = new Set([
 ]);
 
 const SENSITIVE_JSON_KEY_PATTERN =
-  /"(tokens?|api[-_]?tokens?|awsAccessKey|awsSecretKey|vertexAuthKey|values|authorization|password)"\s*:/i;
+  /"(tokens?|api[-_]?tokens?|awsAccessKey|awsSecretKey|vertexAuthKey|values|authorization|(?:mcp[-_]?)?password)"\s*:/i;
 
 const MAX_DEPTH = 12;
 

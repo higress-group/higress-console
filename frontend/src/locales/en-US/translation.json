@@ -1017,6 +1017,7 @@
       "delete": "Delete",
       "consumerAuth": "Request Authentication",
       "basicAuthHelp": "Connect over HTTPS. Replace the placeholder with the Base64 encoding of the MCP username and password joined by a colon. Keep database credentials separate.",
+      "basicAuthTlsRequired": "Bind a domain and enable HTTPS before connecting. Basic authentication templates and installation commands are available only over HTTPS.",
       "basicAuthMissing": "This server has no MCP access credentials. Edit the server to set a separate MCP username and password.",
       "endpointInfo": "Endpoint Information",
       "sseEndpoint": "SSE Endpoint",

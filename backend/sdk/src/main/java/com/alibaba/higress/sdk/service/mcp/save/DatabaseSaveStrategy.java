@@ -15,6 +15,7 @@ package com.alibaba.higress.sdk.service.mcp.save;
 import java.util.Collections;
 import java.util.List;
 
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import com.alibaba.higress.sdk.exception.BusinessException;
@@ -51,7 +52,7 @@ public class DatabaseSaveStrategy extends AbstractMcpServerSaveStrategy {
 
     @Override
     protected void doSaveMcpServerConfig(McpServer mcpInstance) {
-        addOrUpdateServersConfig(mcpInstance);
+        doSaveMcpServerConfig(mcpInstance, null);
     }
 
     @Override
@@ -81,7 +82,8 @@ public class DatabaseSaveStrategy extends AbstractMcpServerSaveStrategy {
             .orElseThrow(() -> new ValidationException("A password is required for this database MCP username."));
     }
 
-    private void addOrUpdateServersConfig(McpServer mcpInstance) {
+    @Override
+    protected void doSaveMcpServerConfig(McpServer mcpInstance, Route previousRoute) {
         String dsn = McpServerDBConfigDsnConverter.toDsn(mcpInstance.getDbConfig(), mcpInstance.getDbType());
         try {
             McpServerConfigMap.DBServerConfig dbConfig = new McpServerConfigMap.DBServerConfig();
@@ -93,6 +95,12 @@ public class DatabaseSaveStrategy extends AbstractMcpServerSaveStrategy {
                 // Read the password from the same resource version that we replace.
                 dbConfig.setPassword(StringUtils.isEmpty(mcpInstance.getMcpPassword())
                     ? retainedPassword(mcpInstance, servers) : mcpInstance.getMcpPassword());
+                // A manually scoped server can be narrower than its Ingress. Only an
+                // explicit domain change should replace that scope, including a clear.
+                boolean domainsChanged = previousRoute != null && !CollectionUtils.isEqualCollection(
+                    CollectionUtils.emptyIfNull(previousRoute.getDomains()), CollectionUtils.emptyIfNull(mcpInstance.getDomains()));
+                boolean hasScope = servers.stream().anyMatch(server -> mcpInstance.getName().equals(server.getName())
+                    && CollectionUtils.isNotEmpty(server.getDomainList()));
                 servers.removeIf(server -> server.getName().equals(mcpInstance.getName()));
 
                 McpServerConfigMap.Server server = new McpServerConfigMap.Server();
@@ -100,7 +108,9 @@ public class DatabaseSaveStrategy extends AbstractMcpServerSaveStrategy {
                 server.setPath(McpServerConfigMapHelper.generateMcpServerPath(mcpInstance.getName()));
                 server.setType(McpServerTypeEnum.DATABASE.getValue());
                 server.setConfig(dbConfig);
-                server.setDomainList(mcpInstance.getDomains() == null ? Collections.emptyList() : mcpInstance.getDomains());
+                if (!hasScope || domainsChanged) {
+                    server.setDomainList(mcpInstance.getDomains() == null ? Collections.emptyList() : mcpInstance.getDomains());
+                }
                 servers.add(server);
             });
 

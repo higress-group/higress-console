@@ -521,6 +521,41 @@ public class McpServerServiceTest {
     }
 
     @Test
+    public void databaseEditsPreserveManualDomainsUntilIngressDomainsChange() throws Exception {
+        V1ConfigMap cm = buildSystemConfigMap(null);
+        when(kubernetesClientService.readConfigMap(anyString())).thenReturn(cm);
+        McpServer instance = databaseServer();
+        instance.setDomains(Lists.newArrayList());
+        instance.setMcpUsername("client");
+        instance.setMcpPassword("endpoint-secret");
+        mcpServerService.addOrUpdate(instance);
+        ArgumentCaptor<V1Ingress> ingress = ArgumentCaptor.forClass(V1Ingress.class);
+        verify(kubernetesClientService).createIngress(ingress.capture());
+        when(kubernetesClientService.readIngress(anyString())).thenReturn(ingress.getValue());
+
+        McpServerConfigMapHelper helper = new McpServerConfigMapHelper(kubernetesClientService);
+        helper.updateServerConfig(servers -> servers.get(0).setDomainList(Collections.singletonList("only.example.com")));
+        McpServer detail = mcpServerService.query("mysql");
+        detail.setDescription("metadata only");
+        detail.setConsumerAuthInfo(null);
+        mcpServerService.addOrUpdateWithAuthorization(detail);
+        Assertions.assertEquals(Collections.singletonList("only.example.com"),
+            helper.getMcpConfig().getServers().get(0).getDomainList());
+
+        detail.setDomains(Lists.newArrayList(DEFAULT_ROUTE_DOMAIN));
+        mcpServerService.addOrUpdate(detail);
+        Assertions.assertEquals(Collections.singletonList(DEFAULT_ROUTE_DOMAIN),
+            helper.getMcpConfig().getServers().get(0).getDomainList());
+        verify(kubernetesClientService, times(2)).replaceIngress(ingress.capture());
+        when(kubernetesClientService.readIngress(anyString())).thenReturn(ingress.getValue());
+
+        detail.setDomains(Lists.newArrayList());
+        mcpServerService.addOrUpdate(detail);
+        Assertions.assertNull(helper.getMcpConfig().getServers().get(0).getDomainList());
+        Assertions.assertEquals("endpoint-secret", helper.getMcpConfig().getServers().get(0).getConfig().getPassword());
+    }
+
+    @Test
     public void databaseCredentialsSurviveEditsWithoutExposingThePassword() throws Exception {
         V1ConfigMap cm = buildSystemConfigMap(null);
         cm.getData().put("higress", "mcpServer:\n  enable: true\n  servers:\n"

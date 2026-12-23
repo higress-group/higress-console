@@ -82,3 +82,15 @@ test('does not throw on cyclic payloads', () => {
   assert.equal(redacted.tokens, REDACTED_VALUE);
   assert.equal(redacted.self, '[Circular]');
 });
+
+test('redacts MCP endpoint passwords in failed requests, including serialized bodies', () => {
+  for (const body of [
+    { mcpPassword: 'endpoint-secret' },
+    { mcpPassword: 'endpoint-secret', dbConfig: { password: 'db-secret' } },
+  ]) {
+    const options = redactSensitiveData({ body, data: JSON.stringify(body) });
+    assert.equal(options.body.mcpPassword, REDACTED_VALUE);
+    assert.equal(JSON.parse(options.data).mcpPassword, REDACTED_VALUE);
+    assert.equal(JSON.stringify(options).includes('-secret'), false);
+  }
+});

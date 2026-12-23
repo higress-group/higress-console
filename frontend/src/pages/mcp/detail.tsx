@@ -1,5 +1,7 @@
 /* eslint-disable max-lines */
 import { CredentialType } from '@/interfaces/consumer';
+import { EnableHttpsValue } from '@/interfaces/domain';
+import { buildMcpClientConfig } from '@/utils/mcp-client';
 import { getGatewayDomains } from '@/services/domain';
 import { createOrUpdateMcpServer, deleteMcpServer, getMcpServer } from '@/services/mcp';
 import { DeleteOutlined, EditOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
@@ -35,8 +37,6 @@ const MCPDetailPage: React.FC = () => {
   const [editToolVisible, setEditToolVisible] = useState(false);
   const [editDrawerVisible, setEditDrawerVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-  const [httpJson, setHttpJson] = useState('');
-  const [sseJson, setSseJson] = useState('');
   const [addConsumerAuthVisible, setAddConsumerAuthVisible] = useState(false);
   const consumerTableRef = useRef<any>(null);
 
@@ -44,6 +44,7 @@ const MCPDetailPage: React.FC = () => {
     try {
       const res = await getMcpServer(name);
       if (res) {
+        setApiGatewayUrl('http://<higress-gateway-ip>');
         setMcpData(res);
         setAuthEnabled(res.consumerAuthInfo?.enable || false);
         setAuthType(res.consumerAuthInfo?.type || null);
@@ -64,10 +65,10 @@ const MCPDetailPage: React.FC = () => {
         if (res.domains?.[0]) {
           const domainDetailInfo = await getGatewayDomains();
           const domain = domainDetailInfo.find((item: any) => item.name === res?.domains?.[0]);
-          const domainProtocol = domain?.enableHttps === 'off' ? 'http' : 'https';
-          setApiGatewayUrl(`${domainProtocol}://${domain?.name}`);
-        } else {
-          setApiGatewayUrl('http://<higress-gateway-ip>');
+          if (domain?.name) {
+            const tls = domain.enableHttps === EnableHttpsValue.on || domain.enableHttps === EnableHttpsValue.force;
+            setApiGatewayUrl(`${tls ? 'https' : 'http'}://${domain.name}`);
+          }
         }
       }
     } catch (error) {
@@ -152,28 +153,11 @@ const MCPDetailPage: React.FC = () => {
   };
 
   const isDatabase = mcpData?.type === SERVICE_TYPE.DB;
+  const httpJson = buildMcpClientConfig(apiGatewayUrl, name, 'http', isDatabase);
+  const sseJson = buildMcpClientConfig(apiGatewayUrl, name, 'sse', isDatabase);
+  const connectionHelp = httpJson ? t('mcp.detail.basicAuthHelp') : t('mcp.detail.basicAuthTlsRequired');
   const basicAuthHelp = mcpData?.mcpPasswordConfigured && mcpData?.mcpUsername
-    ? t('mcp.detail.basicAuthHelp') : t('mcp.detail.basicAuthMissing');
-
-  useEffect(() => {
-    if (!apiGatewayUrl || !name) {
-      setHttpJson('');
-      setSseJson('');
-      return;
-    }
-    const generateJson = (type: 'http' | 'sse') => JSON.stringify({
-      mcpServers: {
-        [name]: {
-          url: `${apiGatewayUrl}/mcp-servers/${name}${type === 'sse' ? '/sse' : ''}`,
-          type,
-          ...(isDatabase && { headers: { Authorization: 'Basic <base64(MCP_USERNAME:MCP_PASSWORD)>' } }),
-        },
-      },
-    }, null, 2);
-
-    setHttpJson(generateJson('http'));
-    setSseJson(generateJson('sse'));
-  }, [apiGatewayUrl, name, isDatabase]);
+    ? connectionHelp : t('mcp.detail.basicAuthMissing');
 
   // 复制兼容 http/https
   const handleCopy = async (text: string) => {
@@ -332,7 +316,7 @@ const MCPDetailPage: React.FC = () => {
 
                 <Card title={t('mcp.detail.connectMcp')} bordered style={{ marginTop: 16 }}>
                   {isDatabase && <p>{basicAuthHelp}</p>}
-                  <div style={{ marginBottom: 24 }}>
+                  <div hidden={!httpJson} style={{ marginBottom: 24 }}>
                     <div style={{ fontWeight: 'bold', marginBottom: 8 }}>{t('mcp.detail.step1')}</div>
                     <Tabs
                       defaultActiveKey="sse"
