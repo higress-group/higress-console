@@ -19,7 +19,9 @@ import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import lombok.Data;
 import lombok.ToString;
@@ -105,6 +107,23 @@ public class McpServerConfigMap {
         @JsonProperty("domain_list")
         private List<String> domainList;
         private DBServerConfig config;
+
+        // Provider configs are opaque. Bind only the database fields, regardless
+        // of the order of type and config in YAML. fillMap retains the raw entry.
+        @JsonCreator
+        private static Server fromEntry(@JsonProperty("type") String type, @JsonProperty("config") JsonNode raw) {
+            Server server = new Server();
+            server.setType(type);
+            if (McpServerTypeEnum.DATABASE.getValue().equals(type) && raw != null && raw.isObject()) {
+                DBServerConfig db = new DBServerConfig();
+                db.setDbType(raw.path("dbType").textValue());
+                db.setDsn(raw.path("dsn").textValue());
+                db.setUsername(raw.path("username").textValue());
+                db.setPassword(raw.path("password").textValue());
+                server.setConfig(db);
+            }
+            return server;
+        }
 
         public Map<String, Object> fillMap(Map<String, Object> map) {
             if (map == null) {

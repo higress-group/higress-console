@@ -153,11 +153,11 @@ const MCPDetailPage: React.FC = () => {
   };
 
   const isDatabase = mcpData?.type === SERVICE_TYPE.DB;
-  const httpJson = buildMcpClientConfig(apiGatewayUrl, name, 'http', isDatabase);
-  const sseJson = buildMcpClientConfig(apiGatewayUrl, name, 'sse', isDatabase);
+  const credentialsConfigured = Boolean(mcpData?.mcpPasswordConfigured && mcpData?.mcpUsername);
+  const httpJson = buildMcpClientConfig(apiGatewayUrl, name, 'http', isDatabase, credentialsConfigured);
+  const sseJson = buildMcpClientConfig(apiGatewayUrl, name, 'sse', isDatabase, credentialsConfigured);
   const connectionHelp = httpJson ? t('mcp.detail.basicAuthHelp') : t('mcp.detail.basicAuthTlsRequired');
-  const basicAuthHelp = mcpData?.mcpPasswordConfigured && mcpData?.mcpUsername
-    ? connectionHelp : t('mcp.detail.basicAuthMissing');
+  const basicAuthHelp = credentialsConfigured ? connectionHelp : t('mcp.detail.basicAuthMissing');
 
   // 复制兼容 http/https
   const handleCopy = async (text: string) => {

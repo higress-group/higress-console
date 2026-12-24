@@ -503,6 +503,43 @@ public class McpServerServiceTest {
     }
 
     @Test
+    public void nonDatabaseCredentialShapesSurviveDatabaseSave() throws Exception {
+        V1ConfigMap cm = buildSystemConfigMap(null);
+        cm.getData().put("higress", "mcpServer:\n  enable: true\n  servers:\n"
+            + "  - name: other\n    path: /other\n    config:\n"
+            + "      username: [one, two]\n      password: {nested: opaque}\n    type: rag\n");
+        when(kubernetesClientService.readConfigMap(anyString())).thenReturn(cm);
+        String configPath = "/mcpServer/servers/0/config";
+        Object before = YAML.readTree(cm.getData().get("higress")).at(configPath);
+        McpServer instance = databaseServer();
+        instance.setMcpUsername("client");
+        instance.setMcpPassword("endpoint-secret");
+        mcpServerService.addOrUpdate(instance);
+        Assertions.assertEquals(before, YAML.readTree(cm.getData().get("higress")).at(configPath));
+        McpServerConfigMap config = McpServerConfigMapHelper.getMcpConfig(cm);
+        Assertions.assertEquals(2, config.getServers().size());
+        Assertions.assertEquals("client", config.getServers().get(1).getConfig().getUsername());
+        Assertions.assertFalse(config.getServers().get(0).toString().contains("opaque"));
+    }
+
+    @Test
+    public void invalidDatabaseInputsAreValidationErrorsBeforeRouteCreation() throws Exception {
+        McpServer instance = databaseServer();
+        instance.setMcpUsername("client");
+        instance.setMcpPassword("endpoint-secret");
+        instance.getDbConfig().setPort("65536");
+        Assertions.assertThrows(ValidationException.class, () -> mcpServerService.addOrUpdate(instance));
+        instance.getDbConfig().setPort("3306");
+        instance.getDbConfig().setHost("bad host");
+        Assertions.assertThrows(ValidationException.class, () -> mcpServerService.addOrUpdateWithAuthorization(instance));
+        instance.getDbConfig().setHost("db.example.com");
+        instance.getDbConfig().setUsername("");
+        Assertions.assertThrows(ValidationException.class, () -> mcpServerService.addOrUpdate(instance));
+        verify(kubernetesClientService, never()).createIngress(any());
+        verify(kubernetesClientService, never()).replaceConfigMap(any());
+    }
+
+    @Test
     public void databaseRequiresEndpointCredentialsBeforeSavingRoute() throws Exception {
         V1ConfigMap cm = buildSystemConfigMap(null);
         when(kubernetesClientService.readConfigMap(anyString())).thenReturn(cm);
@@ -566,6 +603,7 @@ public class McpServerServiceTest {
         instance.setMcpUsername("client");
         instance.setMcpPassword("endpoint-secret");
         McpServer saved = mcpServerService.addOrUpdateWithAuthorization(instance);
+        Assertions.assertEquals(Boolean.TRUE, saved.getMcpPasswordConfigured());
         ObjectMapper mapper = new ObjectMapper();
         Assertions.assertFalse(mapper.writeValueAsString(saved).contains("endpoint-secret"));
         Assertions.assertFalse(saved.toString().contains("endpoint-secret"));
@@ -586,7 +624,8 @@ public class McpServerServiceTest {
         Assertions.assertNull(detail.getMcpPassword());
         Assertions.assertFalse(mapper.writeValueAsString(detail).contains("endpoint-secret"));
         detail.setDescription("edited");
-        mcpServerService.addOrUpdate(detail);
+        detail.setMcpPasswordConfigured(null);
+        Assertions.assertEquals(Boolean.TRUE, mcpServerService.addOrUpdate(detail).getMcpPasswordConfigured());
         Assertions.assertEquals("endpoint-secret",
             McpServerConfigMapHelper.getMcpConfig(cm).getServers().get(1).getConfig().getPassword());
 

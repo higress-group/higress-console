@@ -113,7 +113,7 @@ public class DatabaseSaveStrategy extends AbstractMcpServerSaveStrategy {
                 }
                 servers.add(server);
             });
-
+            mcpInstance.setMcpPasswordConfigured(true);
         } catch (Exception e) {
             throw new BusinessException("Error occurs when add or update mcp servers config: ", e);
         }

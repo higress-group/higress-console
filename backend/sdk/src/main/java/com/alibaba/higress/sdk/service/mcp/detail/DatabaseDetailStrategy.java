@@ -66,7 +66,8 @@ public class DatabaseDetailStrategy extends AbstractMcpServerDetailStrategy {
         }
         McpServerConfigMap mcpConfig = McpServerConfigMapHelper.getMcpConfig(configMap);
         Optional<McpServerConfigMap.Server> first =
-            mcpConfig.getServers().stream().filter(i -> StringUtils.equals(i.getName(), name)).findFirst();
+            mcpConfig.getServers().stream().filter(i -> StringUtils.equals(i.getName(), name) && i.getConfig() != null)
+                .findFirst();
         if (first.isPresent()) {
             McpServerConfigMap.Server server = first.get();
             result.setDbType(McpServerDBTypeEnum.fromValue(server.getConfig().getDbType()));
