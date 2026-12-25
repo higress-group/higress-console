@@ -31,20 +31,25 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
   const [originalBackendServiceList, setOriginalBackendServiceList] = useState<any[]>([]);
   const consumerAuth = useWatch('consumerAuth', form);
   const selectedService = useWatch('service', form);
+  const mcpUsername = useWatch('mcpUsername', form);
   const serviceType = useWatch('type', form);
   const mcpServerName = useWatch('name', form);
   const [record, setRecord] = useState<any>(null);
+  const retainMcpPassword = mode === 'edit' && record?.mcpPasswordConfigured && mcpUsername === record.mcpUsername;
   const [allDomainList, setAllDomainList] = useState<string[]>([]);
   const [allBackendServiceList, setAllBackendServiceList] = useState<any[]>([]);
   const [consumerList, setConsumerList] = useState<any[]>([]);
 
   useEffect(() => {
     if (visible && mode === 'edit') {
+      let cancelled = false;
       getMcpServer(name).then((res) => {
-        setRecord(res);
+        if (!cancelled) setRecord(res);
       });
+      return () => { cancelled = true; };
     }
-  }, [visible]);
+    setRecord(null);
+  }, [visible, mode, name]);
 
   // 解析下拉选中的 "name:port" 字符串到原始服务对象。
   // 兼容 Nacos 等场景下服务名本身带冒号（如 group:service），不能简单 split(':')[0]。
@@ -93,6 +98,7 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
       } else {
         const formValues: any = {
           ...record,
+          mcpPassword: undefined,
           service: record?.services?.[0]?.name,
           consumerAuth: record?.consumerAuthInfo?.enable || false,
           domains: record?.domains?.[0],
@@ -216,7 +222,7 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
     }
 
     const submitData: any = {
-      ...record,
+      ...(mode === 'edit' ? record : {}),
       name: values.name,
       description: values.description,
       type: values.type,
@@ -275,6 +281,8 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
         otherParams: otherParamsObj,
       };
       submitData.dbType = db_type;
+      submitData.mcpUsername = values.mcpUsername;
+      submitData.mcpPassword = values.mcpPassword || undefined;
     }
 
     // 直接路由类型特殊处理
@@ -504,6 +512,34 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
               </Form.Item>
             </div>
           </div>
+        )}
+
+        {serviceType === SERVICE_TYPE.DB && (
+          <>
+            <div style={{ marginBottom: 8, fontWeight: 500 }}>{t('mcp.form.endpointAuth')}</div>
+            <p>{t('mcp.form.endpointAuthHelp')}</p>
+            <Form.Item
+              label={t('mcp.form.endpointUsername')}
+              name="mcpUsername"
+              rules={[
+                { required: true, whitespace: true, message: t('mcp.form.endpointUsernameRequired') },
+                { pattern: /^[^:]+$/, message: t('mcp.form.endpointUsernameInvalid') },
+              ]}
+            >
+              <Input autoComplete="off" />
+            </Form.Item>
+            <Form.Item
+              label={t('mcp.form.endpointPassword')}
+              name="mcpPassword"
+              preserve={false}
+              rules={[{ required: !retainMcpPassword, whitespace: true, message: t('mcp.form.endpointPasswordRequired') }]}
+            >
+              <Input.Password
+                autoComplete="new-password"
+                placeholder={retainMcpPassword ? t('mcp.form.keepEndpointPassword') : undefined}
+              />
+            </Form.Item>
+          </>
         )}
 
         {serviceType === SERVICE_TYPE.DIRECT_ROUTE && (

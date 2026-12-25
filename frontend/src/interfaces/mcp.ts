@@ -14,6 +14,9 @@ export interface McpServer {
   rawConfigurations?: string;
   dsn?: string;
   dbType?: string; // MYSQL/PostgreSQL/Sqlite/Clickhouse
+  mcpUsername?: string;
+  mcpPassword?: string;
+  mcpPasswordConfigured?: boolean;
   upstreamPathPrefix?: string;
   consumerAuthInfo?: ConsumerAuthInfo;
 }

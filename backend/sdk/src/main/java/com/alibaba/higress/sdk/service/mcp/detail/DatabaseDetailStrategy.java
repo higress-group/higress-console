@@ -66,12 +66,15 @@ public class DatabaseDetailStrategy extends AbstractMcpServerDetailStrategy {
         }
         McpServerConfigMap mcpConfig = McpServerConfigMapHelper.getMcpConfig(configMap);
         Optional<McpServerConfigMap.Server> first =
-            mcpConfig.getServers().stream().filter(i -> StringUtils.equals(i.getName(), name)).findFirst();
+            mcpConfig.getServers().stream().filter(i -> StringUtils.equals(i.getName(), name) && i.getConfig() != null)
+                .findFirst();
         if (first.isPresent()) {
             McpServerConfigMap.Server server = first.get();
             result.setDbType(McpServerDBTypeEnum.fromValue(server.getConfig().getDbType()));
             McpServerDBConfig dbConfig = McpServerDBConfigDsnConverter.fromDsn(server.getConfig().getDsn(), result.getDbType());
             result.setDbConfig(dbConfig);
+            result.setMcpUsername(server.getConfig().getUsername());
+            result.setMcpPasswordConfigured(StringUtils.isNotBlank(server.getConfig().getPassword()));
             result.setRawConfigurations(buildDatabaseToolsConfig(name, server.getConfig().getDbType()));
         }
     }

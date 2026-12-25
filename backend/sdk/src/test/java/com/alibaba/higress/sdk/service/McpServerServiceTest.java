@@ -49,6 +49,8 @@ import com.alibaba.higress.sdk.model.mcp.McpServer;
 import com.alibaba.higress.sdk.model.mcp.McpServerConfigMap;
 import com.alibaba.higress.sdk.model.mcp.McpServerConstants;
 import com.alibaba.higress.sdk.model.mcp.McpServerConsumers;
+import com.alibaba.higress.sdk.model.mcp.McpServerDBConfig;
+import com.alibaba.higress.sdk.model.mcp.McpServerDBTypeEnum;
 import com.alibaba.higress.sdk.model.mcp.McpServerTypeEnum;
 import com.alibaba.higress.sdk.model.route.RoutePredicate;
 import com.alibaba.higress.sdk.model.route.RoutePredicateTypeEnum;
@@ -60,6 +62,7 @@ import com.alibaba.higress.sdk.service.kubernetes.KubernetesModelConverter;
 import com.alibaba.higress.sdk.service.kubernetes.KubernetesUtil;
 import com.alibaba.higress.sdk.service.kubernetes.crd.wasm.PluginPhase;
 import com.alibaba.higress.sdk.service.kubernetes.crd.wasm.V1alpha1WasmPlugin;
+import com.alibaba.higress.sdk.service.mcp.McpServerConfigMapHelper;
 import com.alibaba.higress.sdk.service.mcp.McpServerHelper;
 import com.alibaba.higress.sdk.service.mcp.McpServerService;
 import com.alibaba.higress.sdk.service.mcp.McpServiceContextImpl;
@@ -478,5 +481,161 @@ public class McpServerServiceTest {
         Assertions.assertThrows(ValidationException.class, () -> {
             mcpServerService.addOrUpdate(mcpServer);
         });
+    }
+
+    private McpServer databaseServer() {
+        McpServer instance = new McpServer();
+        instance.setName("mysql");
+        instance.setType(McpServerTypeEnum.DATABASE);
+        instance.setDescription("Database server");
+        instance.setDomains(Lists.newArrayList(DEFAULT_ROUTE_DOMAIN));
+        instance.setServices(Collections.singletonList(
+            UpstreamService.builder().name(DEFAULT_UPSTREAM_SERVICE).port(3306).weight(100).build()));
+        instance.setDbType(McpServerDBTypeEnum.MYSQL);
+        McpServerDBConfig db = new McpServerDBConfig();
+        db.setHost("mysql.example.com");
+        db.setPort("3306");
+        db.setUsername("sql-user");
+        db.setPassword("sql-secret");
+        db.setDbname("test");
+        instance.setDbConfig(db);
+        return instance;
+    }
+
+    @Test
+    public void nonDatabaseCredentialShapesSurviveDatabaseSave() throws Exception {
+        V1ConfigMap cm = buildSystemConfigMap(null);
+        cm.getData().put("higress", "mcpServer:\n  enable: true\n  servers:\n"
+            + "  - name: other\n    path: /other\n    config:\n"
+            + "      username: [one, two]\n      password: {nested: opaque}\n    type: rag\n");
+        when(kubernetesClientService.readConfigMap(anyString())).thenReturn(cm);
+        String configPath = "/mcpServer/servers/0/config";
+        Object before = YAML.readTree(cm.getData().get("higress")).at(configPath);
+        McpServer instance = databaseServer();
+        instance.setMcpUsername("client");
+        instance.setMcpPassword("endpoint-secret");
+        mcpServerService.addOrUpdate(instance);
+        Assertions.assertEquals(before, YAML.readTree(cm.getData().get("higress")).at(configPath));
+        McpServerConfigMap config = McpServerConfigMapHelper.getMcpConfig(cm);
+        Assertions.assertEquals(2, config.getServers().size());
+        Assertions.assertEquals("client", config.getServers().get(1).getConfig().getUsername());
+        Assertions.assertFalse(config.getServers().get(0).toString().contains("opaque"));
+    }
+
+    @Test
+    public void invalidDatabaseInputsAreValidationErrorsBeforeRouteCreation() throws Exception {
+        McpServer instance = databaseServer();
+        instance.setMcpUsername("client");
+        instance.setMcpPassword("endpoint-secret");
+        instance.getDbConfig().setPort("65536");
+        Assertions.assertThrows(ValidationException.class, () -> mcpServerService.addOrUpdate(instance));
+        instance.getDbConfig().setPort("3306");
+        instance.getDbConfig().setHost("bad host");
+        Assertions.assertThrows(ValidationException.class, () -> mcpServerService.addOrUpdateWithAuthorization(instance));
+        instance.getDbConfig().setHost("db.example.com");
+        instance.getDbConfig().setUsername("");
+        Assertions.assertThrows(ValidationException.class, () -> mcpServerService.addOrUpdate(instance));
+        verify(kubernetesClientService, never()).createIngress(any());
+        verify(kubernetesClientService, never()).replaceConfigMap(any());
+    }
+
+    @Test
+    public void databaseRequiresEndpointCredentialsBeforeSavingRoute() throws Exception {
+        V1ConfigMap cm = buildSystemConfigMap(null);
+        when(kubernetesClientService.readConfigMap(anyString())).thenReturn(cm);
+        McpServer instance = databaseServer();
+        Assertions.assertThrows(ValidationException.class, () -> mcpServerService.addOrUpdate(instance));
+        instance.setMcpUsername("client");
+        Assertions.assertThrows(ValidationException.class,
+            () -> mcpServerService.addOrUpdateWithAuthorization(instance));
+        instance.setMcpPassword("   ");
+        Assertions.assertThrows(ValidationException.class, () -> mcpServerService.addOrUpdate(instance));
+        instance.setMcpUsername("invalid:user");
+        instance.setMcpPassword("secret");
+        Assertions.assertThrows(ValidationException.class, () -> mcpServerService.addOrUpdate(instance));
+        verify(kubernetesClientService, never()).createIngress(any());
+        verify(kubernetesClientService, never()).replaceConfigMap(any());
+    }
+
+    @Test
+    public void databaseEditsPreserveManualDomainsUntilIngressDomainsChange() throws Exception {
+        V1ConfigMap cm = buildSystemConfigMap(null);
+        when(kubernetesClientService.readConfigMap(anyString())).thenReturn(cm);
+        McpServer instance = databaseServer();
+        instance.setDomains(Lists.newArrayList());
+        instance.setMcpUsername("client");
+        instance.setMcpPassword("endpoint-secret");
+        mcpServerService.addOrUpdate(instance);
+        ArgumentCaptor<V1Ingress> ingress = ArgumentCaptor.forClass(V1Ingress.class);
+        verify(kubernetesClientService).createIngress(ingress.capture());
+        when(kubernetesClientService.readIngress(anyString())).thenReturn(ingress.getValue());
+
+        McpServerConfigMapHelper helper = new McpServerConfigMapHelper(kubernetesClientService);
+        helper.updateServerConfig(servers -> servers.get(0).setDomainList(Collections.singletonList("only.example.com")));
+        McpServer detail = mcpServerService.query("mysql");
+        detail.setDescription("metadata only");
+        detail.setConsumerAuthInfo(null);
+        mcpServerService.addOrUpdateWithAuthorization(detail);
+        Assertions.assertEquals(Collections.singletonList("only.example.com"),
+            helper.getMcpConfig().getServers().get(0).getDomainList());
+
+        detail.setDomains(Lists.newArrayList(DEFAULT_ROUTE_DOMAIN));
+        mcpServerService.addOrUpdate(detail);
+        Assertions.assertEquals(Collections.singletonList(DEFAULT_ROUTE_DOMAIN),
+            helper.getMcpConfig().getServers().get(0).getDomainList());
+        verify(kubernetesClientService, times(2)).replaceIngress(ingress.capture());
+        when(kubernetesClientService.readIngress(anyString())).thenReturn(ingress.getValue());
+
+        detail.setDomains(Lists.newArrayList());
+        mcpServerService.addOrUpdate(detail);
+        Assertions.assertNull(helper.getMcpConfig().getServers().get(0).getDomainList());
+        Assertions.assertEquals("endpoint-secret", helper.getMcpConfig().getServers().get(0).getConfig().getPassword());
+    }
+
+    @Test
+    public void databaseCredentialsSurviveEditsWithoutExposingThePassword() throws Exception {
+        V1ConfigMap cm = buildSystemConfigMap(null);
+        cm.getData().put("higress", "mcpServer:\n  enable: true\n  servers:\n"
+            + "  - name: other\n    type: rag\n    path: /rag\n    config:\n"
+            + "      username: reader\n      password: other-secret\n      rag:\n        option: true\n");
+        when(kubernetesClientService.readConfigMap(anyString())).thenReturn(cm);
+        McpServer instance = databaseServer();
+        instance.setMcpUsername("client");
+        instance.setMcpPassword("endpoint-secret");
+        McpServer saved = mcpServerService.addOrUpdateWithAuthorization(instance);
+        Assertions.assertEquals(Boolean.TRUE, saved.getMcpPasswordConfigured());
+        ObjectMapper mapper = new ObjectMapper();
+        Assertions.assertFalse(mapper.writeValueAsString(saved).contains("endpoint-secret"));
+        Assertions.assertFalse(saved.toString().contains("endpoint-secret"));
+
+        McpServerConfigMap.Server server = McpServerConfigMapHelper.getMcpConfig(cm).getServers().get(1);
+        Assertions.assertEquals(Collections.singletonList(DEFAULT_ROUTE_DOMAIN), server.getDomainList());
+        Assertions.assertEquals("client", server.getConfig().getUsername());
+        Assertions.assertEquals("endpoint-secret", server.getConfig().getPassword());
+        Assertions.assertTrue(server.getConfig().getDsn().contains("sql-user:sql-secret"));
+        Assertions.assertFalse(server.getConfig().getDsn().contains("endpoint-secret"));
+
+        ArgumentCaptor<V1Ingress> ingress = ArgumentCaptor.forClass(V1Ingress.class);
+        verify(kubernetesClientService).createIngress(ingress.capture());
+        when(kubernetesClientService.readIngress(anyString())).thenReturn(ingress.getValue());
+        McpServer detail = mcpServerService.query("mysql");
+        Assertions.assertEquals("client", detail.getMcpUsername());
+        Assertions.assertTrue(detail.getMcpPasswordConfigured());
+        Assertions.assertNull(detail.getMcpPassword());
+        Assertions.assertFalse(mapper.writeValueAsString(detail).contains("endpoint-secret"));
+        detail.setDescription("edited");
+        detail.setMcpPasswordConfigured(null);
+        Assertions.assertEquals(Boolean.TRUE, mcpServerService.addOrUpdate(detail).getMcpPasswordConfigured());
+        Assertions.assertEquals("endpoint-secret",
+            McpServerConfigMapHelper.getMcpConfig(cm).getServers().get(1).getConfig().getPassword());
+
+        detail.setMcpUsername("renamed");
+        Assertions.assertThrows(ValidationException.class, () -> mcpServerService.addOrUpdate(detail));
+        detail.setMcpPassword("rotated");
+        mcpServerService.addOrUpdate(detail);
+        Assertions.assertEquals("rotated",
+            McpServerConfigMapHelper.getMcpConfig(cm).getServers().get(1).getConfig().getPassword());
+        Assertions.assertTrue(cm.getData().get("higress").contains("other-secret"));
+        Assertions.assertTrue(cm.getData().get("higress").contains("option: true"));
     }
 }

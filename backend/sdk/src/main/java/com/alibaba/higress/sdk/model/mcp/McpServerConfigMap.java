@@ -12,16 +12,19 @@
  */
 package com.alibaba.higress.sdk.model.mcp;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import lombok.Data;
+import lombok.ToString;
 
 /**
  * McpServer ConfigMap, Map to the corresponding field in configmap
@@ -41,7 +44,7 @@ public class McpServerConfigMap {
     @JsonProperty("match_list")
     private List<MatchList> matchList;
 
-    private List<Server> servers = Collections.emptyList();
+    private List<Server> servers = new ArrayList<>();
 
     @Data
     public static class RedisConfig {
@@ -101,7 +104,26 @@ public class McpServerConfigMap {
         private String name;
         private String path;
         private String type;
+        @JsonProperty("domain_list")
+        private List<String> domainList;
         private DBServerConfig config;
+
+        // Provider configs are opaque. Bind only the database fields, regardless
+        // of the order of type and config in YAML. fillMap retains the raw entry.
+        @JsonCreator
+        private static Server fromEntry(@JsonProperty("type") String type, @JsonProperty("config") JsonNode raw) {
+            Server server = new Server();
+            server.setType(type);
+            if (McpServerTypeEnum.DATABASE.getValue().equals(type) && raw != null && raw.isObject()) {
+                DBServerConfig db = new DBServerConfig();
+                db.setDbType(raw.path("dbType").textValue());
+                db.setDsn(raw.path("dsn").textValue());
+                db.setUsername(raw.path("username").textValue());
+                db.setPassword(raw.path("password").textValue());
+                server.setConfig(db);
+            }
+            return server;
+        }
 
         public Map<String, Object> fillMap(Map<String, Object> map) {
             if (map == null) {
@@ -116,8 +138,21 @@ public class McpServerConfigMap {
             if (StringUtils.isNotEmpty(type)) {
                 map.put("type", type);
             }
+            if (domainList != null) {
+                if (domainList.isEmpty()) {
+                    map.remove("domain_list");
+                } else {
+                    map.put("domain_list", domainList);
+                }
+            }
             if (config != null) {
-                map.put("config", config.buildMap());
+                // Keep manually managed options, including those of other server types.
+                Map<String, Object> values = new HashMap<>();
+                if (map.get("config") instanceof Map) {
+                    ((Map<?, ?>)map.get("config")).forEach((key, value) -> values.put(String.valueOf(key), value));
+                }
+                values.putAll(config.buildMap());
+                map.put("config", values);
             }
 
             return map;
@@ -126,8 +161,12 @@ public class McpServerConfigMap {
 
     @Data
     public static class DBServerConfig {
+        @ToString.Exclude
         private String dsn;
         private String dbType;
+        private String username;
+        @ToString.Exclude
+        private String password;
 
         public Map<String, Object> buildMap() {
             Map<String, Object> map = new HashMap<>();
@@ -136,6 +175,12 @@ public class McpServerConfigMap {
             }
             if (StringUtils.isNotEmpty(dbType)) {
                 map.put("dbType", dbType);
+            }
+            if (StringUtils.isNotEmpty(username)) {
+                map.put("username", username);
+            }
+            if (StringUtils.isNotEmpty(password)) {
+                map.put("password", password);
             }
 
             return map;

@@ -14,21 +14,22 @@ package com.alibaba.higress.sdk.service.mcp;
 
 import java.util.Map;
 
+import com.alibaba.higress.sdk.exception.ValidationException;
 import com.alibaba.higress.sdk.model.mcp.McpServerDBConfig;
 import com.alibaba.higress.sdk.model.mcp.McpServerDBTypeEnum;
 
 public class McpServerDBConfigValidator {
 
     /**
-     * Validate configuration and throw IllegalArgumentException on invalid input. - Enforces printable ASCII only
+     * Validate configuration and throw ValidationException on invalid input. - Enforces printable ASCII only
      * (rejects control characters) and length limits - Enforces required fields by database type
      */
     public static void validate(McpServerDBConfig config, McpServerDBTypeEnum type) {
         if (config == null) {
-            throw new IllegalArgumentException("config must not be null");
+            throw new ValidationException("config must not be null");
         }
         if (type == null) {
-            throw new IllegalArgumentException("type must not be null");
+            throw new ValidationException("type must not be null");
         }
 
         switch (type) {
@@ -76,7 +77,7 @@ public class McpServerDBConfigValidator {
                 validateOtherParams(config.getOtherParams());
                 break;
             default:
-                throw new IllegalArgumentException("Unsupported database type: " + type);
+                throw new ValidationException("Unsupported database type: " + type);
         }
     }
 
@@ -87,7 +88,7 @@ public class McpServerDBConfigValidator {
         ensureAsciiPrintable(h, "host contains non-printable characters");
         ensureMaxLength(h, 253, "host length must be <= 253");
         if (!(isHostname(h) || isIpv4(h) || isPotentialIpv6(h))) {
-            throw new IllegalArgumentException("host must be a valid hostname or IP address");
+            throw new ValidationException("host must be a valid hostname or IP address");
         }
     }
 
@@ -96,7 +97,7 @@ public class McpServerDBConfigValidator {
         requireNotBlank(portStr, "port must not be empty");
         int p = parsePort(portStr);
         if (p < 1 || p > 65535) {
-            throw new IllegalArgumentException("port must be an integer in 1..65535");
+            throw new ValidationException("port must be an integer in 1..65535");
         }
     }
 
@@ -144,22 +145,22 @@ public class McpServerDBConfigValidator {
             return;
         }
         if (params.size() > 64) {
-            throw new IllegalArgumentException("too many otherParams entries (max 64)");
+            throw new ValidationException("too many otherParams entries (max 64)");
         }
         for (Map.Entry<String, Object> e : params.entrySet()) {
             String key = e.getKey();
             Object val = e.getValue();
             if (key == null || key.trim().isEmpty()) {
-                throw new IllegalArgumentException("otherParams key must not be empty");
+                throw new ValidationException("otherParams key must not be empty");
             }
             String k = key.trim();
             ensureAsciiPrintable(k, "otherParams key contains non-printable characters");
             ensureMaxLength(k, 64, "otherParams key length must be <= 64");
             if (!k.matches("[A-Za-z0-9._-]+")) {
-                throw new IllegalArgumentException("otherParams key may only contain letters, digits, '.', '_' or '-'");
+                throw new ValidationException("otherParams key may only contain letters, digits, '.', '_' or '-'");
             }
             if (val == null) {
-                throw new IllegalArgumentException("otherParams value for '" + k + "' must not be null");
+                throw new ValidationException("otherParams value for '" + k + "' must not be null");
             }
             String v = String.valueOf(val);
             ensureAsciiPrintable(v, "otherParams value contains non-printable characters");
@@ -170,7 +171,7 @@ public class McpServerDBConfigValidator {
     // ========= Utility methods =========
     private static void requireNotBlank(String s, String message) {
         if (s == null || s.trim().isEmpty()) {
-            throw new IllegalArgumentException(message);
+            throw new ValidationException(message);
         }
     }
 
@@ -178,14 +179,14 @@ public class McpServerDBConfigValidator {
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
             if (c < 32 || c > 126) {
-                throw new IllegalArgumentException(message);
+                throw new ValidationException(message);
             }
         }
     }
 
     private static void ensureMaxLength(String s, int maxLen, String message) {
         if (s.length() > maxLen) {
-            throw new IllegalArgumentException(message);
+            throw new ValidationException(message);
         }
     }
 

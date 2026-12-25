@@ -15,7 +15,6 @@ package com.alibaba.higress.sdk.service.mcp;
 import static com.alibaba.higress.sdk.constant.KubernetesConstants.HIGRESS_CONFIG;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -25,7 +24,6 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import com.alibaba.higress.sdk.constant.McpConstants;
@@ -285,40 +283,33 @@ public class McpServerConfigMapHelper {
             String higressConfigYaml = configMap.getData().get(MCP_CONFIG_KEY);
             Map<String, Object> higressConfig =
                 YAML.readValue(higressConfigYaml, new TypeReference<Map<String, Object>>() {});
-            McpServerConfigMap mcpConfig;
-            if (Objects.nonNull(higressConfig.get(MCP_SERVER_KEY))) {
-                mcpConfig = YAML.readValue(YAML.writeValueAsString(higressConfig.get(MCP_SERVER_KEY)),
-                    McpServerConfigMap.class);
-            } else {
-                mcpConfig = new McpServerConfigMap();
-            }
+            // Add defaults to the raw map. Re-serializing the typed database
+            // model here would discard unknown options on other servers.
+            Map<String, Object> mcpConfig = higressConfig.get(MCP_SERVER_KEY) == null ? new HashMap<>()
+                : YAML.convertValue(higressConfig.get(MCP_SERVER_KEY), new TypeReference<Map<String, Object>>() {});
             boolean needInit = false;
-
-            if (StringUtils.isBlank(mcpConfig.getSsePathSuffix())) {
+            if (StringUtils.isBlank((String)mcpConfig.get("sse_path_suffix"))) {
+                mcpConfig.put("sse_path_suffix", "/sse");
                 needInit = true;
-                mcpConfig.setSsePathSuffix("/sse");
             }
-            if (Objects.isNull(mcpConfig.getEnable())) {
+            if (mcpConfig.get("enable") == null) {
+                mcpConfig.put("enable", Boolean.TRUE);
                 needInit = true;
-                mcpConfig.setEnable(Boolean.TRUE);
             }
-            if (Objects.isNull(mcpConfig.getRedis())) {
-                needInit = true;
-
+            if (mcpConfig.get("redis") == null) {
                 McpServerConfigMap.RedisConfig redisConfig = new McpServerConfigMap.RedisConfig();
                 redisConfig.setDb(0);
                 redisConfig.setAddress("your.redis.host:6379");
                 redisConfig.setPassword("your_password");
                 redisConfig.setUsername("your_username");
-                mcpConfig.setRedis(redisConfig);
+                mcpConfig.put("redis", redisConfig);
+                needInit = true;
             }
             if (!needInit) {
                 return;
             }
 
-            if (CollectionUtils.isEmpty(mcpConfig.getServers())) {
-                mcpConfig.setServers(Collections.emptyList());
-            }
+            mcpConfig.putIfAbsent(SERVERS_KEY, new ArrayList<>());
             higressConfig.put(MCP_SERVER_KEY, mcpConfig);
             String updatedHigressConfigYaml = YAML.writeValueAsString(higressConfig);
             Objects.requireNonNull(configMap.getData()).put(MCP_CONFIG_KEY, updatedHigressConfigYaml);
