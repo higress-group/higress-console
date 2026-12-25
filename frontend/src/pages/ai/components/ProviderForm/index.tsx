@@ -3,7 +3,7 @@ import { ProxyServer } from '@/interfaces/proxy-server';
 import { Service, serviceToString } from '@/interfaces/service';
 import { getGatewayServices } from '@/services';
 import { getProxyServers } from '@/services/proxy-server';
-import { resolveWriteOnlyList, resolveWriteOnlyScalar } from '@/utils/write-only';
+import { resolveLlmProviderTokenPayload, resolveWriteOnlyScalar } from '@/utils/write-only';
 import { MinusCircleOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { AutoComplete, Button, Empty, Form, Input, InputNumber, Modal, Select, Switch, Tooltip, Typography } from 'antd';
 import { useRequest } from 'ice';
@@ -251,10 +251,17 @@ const ProviderForm: React.FC = forwardRef((props: { value: any }, ref) => {
         }
       }
 
+      const tokenPayload = resolveLlmProviderTokenPayload(
+        values.tokens,
+        Boolean(props.value),
+        clearSecretRequests.tokens,
+      );
+
       const result = {
         type: values.type,
         name: values.name,
-        tokens: resolveWriteOnlyList(values.tokens, clearSecretRequests.tokens),
+        tokens: tokenPayload.tokens,
+        append: tokenPayload.append,
         version: 0,
         protocol: values.protocol,
         tokenFailoverConfig: {
@@ -447,6 +454,12 @@ const ProviderForm: React.FC = forwardRef((props: { value: any }, ref) => {
                     {' '}
                     {t('llmProvider.providerForm.leaveBlankToKeep')}
                   </Text>
+                  {!!props.value.tokenCount && (
+                    <Text type="secondary">
+                      {' '}
+                      {t('llmProvider.providerForm.appendToExisting')}
+                    </Text>
+                  )}
                   {!!props.value.tokenCount && (
                     <Link
                       style={{ marginLeft: '0.5rem' }}
