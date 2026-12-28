@@ -40,12 +40,13 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
 
   const requestId = useRef(0);
   const [attempt, setAttempt] = useState(0);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadError, setLoadError] = useState<'request' | 'missingType' | null>(null);
   const editPending = mode === 'edit' && !record;
+  const editLoading = editPending && !loadError;
 
   useLayoutEffect(() => {
     setRecord(null);
-    setLoadFailed(false);
+    setLoadError(null);
     if (visible) form.resetFields();
     return () => {
       requestId.current += 1;
@@ -60,9 +61,9 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
       if (id !== requestId.current) return;
       // The API can strip the route prefix and .internal from the response name.
       if (res?.type) setRecord({ ...res, name });
-      else setLoadFailed(true);
+      else setLoadError('missingType');
     }).catch(() => {
-      if (id === requestId.current) setLoadFailed(true);
+      if (id === requestId.current) setLoadError('request');
     });
   }, [visible, mode, name, attempt]);
 
@@ -318,19 +319,21 @@ const McpFormDrawer: React.FC<McpFormDrawerProps> = ({ visible, mode, name, onCl
       extra={
         <Space>
           <Button onClick={onClose}>{t('mcp.form.cancel')}</Button>
-          <Button type="primary" disabled={editPending} loading={editPending && !loadFailed} onClick={() => form.submit()}>
-            {t(editPending && !loadFailed ? 'mcp.form.loading' : 'mcp.form.ok')}
+          <Button type="primary" disabled={editPending} loading={editLoading} onClick={() => form.submit()}>
+            {t(editLoading ? 'mcp.form.loading' : 'mcp.form.ok')}
           </Button>
         </Space>
       }
     >
-      {editPending && loadFailed && (
+      {editPending && loadError && (
         <Alert
           type="error"
           showIcon
           style={{ marginBottom: 16 }}
-          message={t('mcp.form.loadFailed')}
-          action={<Button size="small" onClick={() => setAttempt((value) => value + 1)}>{t('mcp.form.retry')}</Button>}
+          message={t(loadError === 'missingType' ? 'mcp.form.missingType' : 'mcp.form.loadFailed')}
+          action={loadError === 'request' && (
+            <Button size="small" onClick={() => setAttempt((value) => value + 1)}>{t('mcp.form.retry')}</Button>
+          )}
         />
       )}
       <Form form={form} layout="vertical" disabled={editPending} onFinish={handleFinish}>
