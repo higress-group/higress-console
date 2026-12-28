@@ -96,7 +96,7 @@ public class LlmProvidersController {
         @ApiResponse(responseCode = "500", description = "Internal server error")})
     public ResponseEntity<Response<LlmProviderResponse>> put(@PathVariable("name") @NotBlank String name,
         @RequestBody LlmProvider provider) {
-        if (StringUtils.isNotEmpty(provider.getName())) {
+        if (StringUtils.isEmpty(provider.getName())) {
             provider.setName(name);
         } else if (!StringUtils.equals(name, provider.getName())) {
             throw new ValidationException("Provider name in the URL doesn't match the one in the body.");
