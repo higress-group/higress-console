@@ -12,10 +12,14 @@
  */
 package com.alibaba.higress.sdk.model.ai;
 
+import static com.alibaba.higress.sdk.constant.HigressConstants.VALID_FALLBACK_EXACT_RESPONSE_CODE_PATTERN;
 import static com.alibaba.higress.sdk.constant.HigressConstants.VALID_FALLBACK_RESPONSE_CODES;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Locale;
+import java.util.Map;
 
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -63,16 +67,42 @@ public class AiRouteFallbackConfig {
         if (CollectionUtils.isEmpty(responseCodes)) {
             throw new ValidationException("response codes cannot be empty when fallback is enabled.");
         } else {
-            // HttpResponseStatusCodeClassMatchInput is used to match the status code category, such as 4xx and 5xx.
-            // to match exact status codes, change HttpResponseStatusCodeClassMatchInput in the template to
-            // HttpResponseStatusCodeMatchInput.
-            responseCodes = responseCodes.stream().distinct().collect(Collectors.toList());
-            for (String code : responseCodes) {
-                if (!VALID_FALLBACK_RESPONSE_CODES.contains(code)) {
-                    throw new ValidationException("invalid response code:" + code);
+            // A status code category (such as 4xx and 5xx) is matched with HttpResponseStatusCodeClassMatchInput,
+            // while an exact status code is matched with HttpResponseStatusCodeMatchInput. The EnvoyFilter
+            // template picks the matching input type by the shape of each code, so no manual change is needed
+            // here.
+            Map<String, String> normalizedCodes = normalizeResponseCodes(responseCodes);
+            for (Map.Entry<String, String> entry : normalizedCodes.entrySet()) {
+                if (!isValidResponseCode(entry.getKey())) {
+                    throw new ValidationException("invalid response code: " + entry.getValue()
+                        + ". Only 4xx/5xx classes or exact status codes between 400 and 599 are supported.");
                 }
             }
+            this.responseCodes = new ArrayList<>(normalizedCodes.keySet());
         }
         upstreams.forEach(AiUpstream::validate);
+    }
+
+    /**
+     * Normalize the given response codes. A code is trimmed first, then a status code category is lower-cased.
+     * The returned map keeps the encounter order of the normalized codes and maps each of them to the original
+     * value it was derived from.
+     */
+    private Map<String, String> normalizeResponseCodes(List<String> codes) {
+        Map<String, String> normalizedCodes = new LinkedHashMap<>();
+        for (String code : codes) {
+            String trimmed = StringUtils.trimToEmpty(code);
+            String lowerCased = trimmed.toLowerCase(Locale.ROOT);
+            String normalized = VALID_FALLBACK_RESPONSE_CODES.contains(lowerCased) ? lowerCased : trimmed;
+            if (!normalizedCodes.containsKey(normalized)) {
+                normalizedCodes.put(normalized, code);
+            }
+        }
+        return normalizedCodes;
+    }
+
+    private boolean isValidResponseCode(String code) {
+        return VALID_FALLBACK_RESPONSE_CODES.contains(code)
+            || VALID_FALLBACK_EXACT_RESPONSE_CODE_PATTERN.matcher(code).matches();
     }
 }

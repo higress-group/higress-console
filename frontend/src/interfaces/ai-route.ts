@@ -19,6 +19,7 @@ export interface AiRouteFallbackConfig {
   enabled: boolean;
   upstreams: AiUpstream[];
   fallbackStrategy?: string;
+  responseCodes?: string[];
 }
 
 export interface AiUpstream {

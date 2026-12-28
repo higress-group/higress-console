@@ -17,6 +17,11 @@ import { HistoryButton, ModelMappingEditor, RedoOutlinedBtn } from './Components
 import { modelMapping2String, string2ModelMapping } from './util';
 import KeyValueGroup from '@/pages/route/components/KeyValueGroup';
 import { getOfficialSiteLink } from '@/utils';
+import {
+  FALLBACK_RESPONSE_CODE_CLASSES,
+  isValidFallbackResponseCode,
+  normalizeFallbackResponseCodes,
+} from '@/utils/fallback-response-codes';
 
 const { Option } = Select;
 
@@ -54,7 +59,6 @@ const AiRouteForm: React.FC = forwardRef((props: { value: any }, ref) => {
       setDomainList(domains.filter(d => d.name !== DEFAULT_DOMAIN));
     },
   });
-  const default_fallback_responseCodes = ['4xx', '5xx'];
 
   useEffect(() => {
     llmResult.run();
@@ -85,11 +89,8 @@ const AiRouteForm: React.FC = forwardRef((props: { value: any }, ref) => {
     setFallbackConfigEnabled(_fallbackConfig_enabled);
     const fallbackInitValues = { fallbackConfig_enabled: _fallbackConfig_enabled };
     if (_fallbackConfig_enabled && value?.fallbackConfig?.upstreams) {
-      if (!value.fallbackConfig.responseCodes || value.fallbackConfig.responseCodes.length === 0) {
-        fallbackInitValues['fallbackConfig_responseCodes'] = default_fallback_responseCodes;
-      } else {
-        fallbackInitValues['fallbackConfig_responseCodes'] = value.fallbackConfig.responseCodes;
-      }
+      const storedCodes = normalizeFallbackResponseCodes(value.fallbackConfig.responseCodes || []);
+      fallbackInitValues['fallbackConfig_responseCodes'] = storedCodes.length > 0 ? storedCodes : [...FALLBACK_RESPONSE_CODE_CLASSES];
       fallbackInitValues['fallbackConfig_upstreams'] = value?.fallbackConfig?.upstreams?.[0]?.provider;
       try {
         fallbackInitValues['fallbackConfig_modelNames'] = modelMapping2String(value?.fallbackConfig?.upstreams?.[0]?.modelMapping);
@@ -208,8 +209,8 @@ const AiRouteForm: React.FC = forwardRef((props: { value: any }, ref) => {
         };
         _upstreams["modelMapping"] = string2ModelMapping(fallbackConfig_modelNames);
         payload['fallbackConfig']['upstreams'] = [_upstreams];
-        payload['fallbackConfig']['strategy'] = "SEQ";
-        payload['fallbackConfig']['responseCodes'] = fallbackConfig_responseCodes;
+        payload['fallbackConfig']['fallbackStrategy'] = "SEQ";
+        payload['fallbackConfig']['responseCodes'] = normalizeFallbackResponseCodes(fallbackConfig_responseCodes || []);
       }
       payload['authConfig']['allowedConsumers'] = authConfig_allowedConsumers && !Array.isArray(authConfig_allowedConsumers)
         ? [authConfig_allowedConsumers] : authConfig_allowedConsumers;
@@ -537,12 +538,23 @@ const AiRouteForm: React.FC = forwardRef((props: { value: any }, ref) => {
                 required
                 name="fallbackConfig_responseCodes"
                 label={t('aiRoute.routeForm.label.fallbackResponseCodes')} // {/* 响应码列表 */}
-                rules={[{ required: true, message: t('aiRoute.routeForm.rule.fallbackResponseCodesRequired') }]}
+                extra={t('aiRoute.routeForm.label.fallbackResponseCodesExtra')}
+                rules={[
+                  { required: true, message: t('aiRoute.routeForm.rule.fallbackResponseCodesRequired') },
+                  {
+                    validator: (_rule, values: string[]) => {
+                      if (Array.isArray(values) && values.every(isValidFallbackResponseCode)) {
+                        return Promise.resolve();
+                      }
+                      return Promise.reject(new Error(t('aiRoute.routeForm.rule.fallbackResponseCodesInvalid') as string));
+                    },
+                  },
+                ]}
               >
-                <Select mode="multiple">
-                  {default_fallback_responseCodes.map((item) =>
-                    (<Select.Option key={item} value={item}>{item}</Select.Option>))}
-                </Select>
+                <Select
+                  mode="tags"
+                  options={FALLBACK_RESPONSE_CODE_CLASSES.map((code) => ({ value: code, label: code }))}
+                />
               </Form.Item>
               <Form.Item
                 style={{ flex: 1, marginRight: '8px' }}
