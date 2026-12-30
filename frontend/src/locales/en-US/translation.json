@@ -156,9 +156,6 @@
       "headerNameRequired": "Please input header name",
       "paramNameRequired": "Please input parameter key",
       "invalidNamePattern": "Only letters (a-z, A-Z), numbers (0-9), hyphens (-), and dots (.) are allowed. Cannot start or end with special characters. Maximum length is 63 characters.",
-      "configuredCount": "{{count}} configured",
-      "leaveBlankToKeep": "Leave blank to keep the current credentials.",
-      "appendToExisting": "New keys won’t replace existing keys.",
       "keepCredentials": "Keep credentials",
       "clearCredentials": "Clear credentials"
     },
@@ -1083,6 +1080,15 @@
       "success": "Command copied to clipboard",
       "fail": "Copy failed, please copy manually",
       "button": "Copy Command"
+    }
+  },
+  "common": {
+    "writeOnlySecret": {
+      "configuredCount": "{{count}} configured",
+      "leaveBlankToKeep": "Leave blank to keep the current credentials.",
+      "appendToExisting": "New keys won’t replace existing keys.",
+      "clearConfirmTitle": "Clear credentials?",
+      "clearConfirmContent": "Saving after clearing removes all configured credentials. Click \"Keep\" to undo before saving."
     }
   }
 }

@@ -21,6 +21,7 @@ import static com.alibaba.higress.sdk.constant.plugin.config.AiProxyConfig.PROVI
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
@@ -128,6 +129,10 @@ public class LlmProviderServiceImpl implements LlmProviderService {
         // Ensure rawConfigs is not null before normalization
         if (provider.getRawConfigs() == null) {
             provider.setRawConfigs(new HashMap<>());
+        }
+
+        if (provider.isAppend()) {
+            mergeAppendedTokens(provider, createOnly, existedProvider);
         }
 
         if (forUpdate) {
@@ -511,6 +516,32 @@ public class LlmProviderServiceImpl implements LlmProviderService {
         if (fallbackProvider != null && fallbackProvider.getTokens() != null) {
             provider.setTokens(new ArrayList<>(fallbackProvider.getTokens()));
         }
+    }
+
+    private static void mergeAppendedTokens(LlmProvider provider, boolean createOnly, LlmProvider existedProvider) {
+        if (createOnly || existedProvider == null) {
+            throw new ValidationException("append is only supported when updating an existing provider.");
+        }
+        if (!StringUtils.equals(provider.getType(), existedProvider.getType())) {
+            throw new ValidationException("Cannot change provider type while appending tokens.");
+        }
+        List<String> incoming = provider.getTokens();
+        if (incoming == null || incoming.isEmpty()) {
+            throw new ValidationException("Tokens are required for append.");
+        }
+        if (incoming.stream().anyMatch(StringUtils::isBlank)) {
+            throw new ValidationException("Appended tokens cannot be blank.");
+        }
+        provider.setTokens(mergeTokens(existedProvider.getTokens(), incoming));
+    }
+
+    private static List<String> mergeTokens(List<String> existed, List<String> incoming) {
+        LinkedHashSet<String> merged = new LinkedHashSet<>();
+        if (existed != null) {
+            merged.addAll(existed);
+        }
+        merged.addAll(incoming);
+        return new ArrayList<>(merged);
     }
 
     private static void mergeExistedRawSecret(Map<String, Object> rawConfigs, Map<String, Object> existedRawConfigs,

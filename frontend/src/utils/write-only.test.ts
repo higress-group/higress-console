@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { resolveConsumerKeyAuthPayload, resolveWriteOnlyList, resolveWriteOnlyScalar } from './write-only.ts';
+import { resolveAppendPayload, resolveWriteOnlyList, resolveWriteOnlyScalar } from './write-only.ts';
 
 test('omitted and empty edit lists keep existing values', () => {
   assert.equal(resolveWriteOnlyList(undefined), null);
@@ -55,28 +55,60 @@ test('a consumer replacement submits only the new credential values', () => {
 });
 
 test('consumer creation submits values without append', () => {
-  assert.deepEqual(resolveConsumerKeyAuthPayload(['new-key'], false), {
+  assert.deepEqual(resolveAppendPayload(['new-key'], false), {
     values: ['new-key'],
     append: false,
   });
 });
 
 test('consumer editing appends newly entered values', () => {
-  assert.deepEqual(resolveConsumerKeyAuthPayload(['new-key'], true), {
+  assert.deepEqual(resolveAppendPayload(['new-key'], true), {
     values: ['new-key'],
     append: true,
   });
 });
 
 test('consumer name-only editing preserves values without append', () => {
-  assert.deepEqual(resolveConsumerKeyAuthPayload([''], true), {
+  assert.deepEqual(resolveAppendPayload([''], true), {
     values: null,
     append: false,
   });
 });
 
 test('consumer explicit clear submits an empty list without append', () => {
-  assert.deepEqual(resolveConsumerKeyAuthPayload([''], true, true), {
+  assert.deepEqual(resolveAppendPayload([''], true, true), {
+    values: [],
+    append: false,
+  });
+});
+
+test('provider creation submits tokens without append', () => {
+  assert.deepEqual(resolveAppendPayload(['key-C', ''], false), {
+    values: ['key-C'],
+    append: false,
+  });
+});
+
+test('provider editing appends newly entered tokens', () => {
+  assert.deepEqual(resolveAppendPayload(['key-C'], true), {
+    values: ['key-C'],
+    append: true,
+  });
+});
+
+test('provider editing with an omitted token list keeps existing tokens without append', () => {
+  assert.deepEqual(resolveAppendPayload(undefined, true), {
+    values: null,
+    append: false,
+  });
+  assert.deepEqual(resolveAppendPayload([], true), {
+    values: null,
+    append: false,
+  });
+});
+
+test('clear request wins over editing and entered values', () => {
+  assert.deepEqual(resolveAppendPayload(['key-C'], true, true), {
     values: [],
     append: false,
   });

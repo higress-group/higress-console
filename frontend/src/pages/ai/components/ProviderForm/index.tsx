@@ -3,7 +3,8 @@ import { ProxyServer } from '@/interfaces/proxy-server';
 import { Service, serviceToString } from '@/interfaces/service';
 import { getGatewayServices } from '@/services';
 import { getProxyServers } from '@/services/proxy-server';
-import { resolveWriteOnlyList, resolveWriteOnlyScalar } from '@/utils/write-only';
+import { resolveAppendPayload, resolveWriteOnlyScalar } from '@/utils/write-only';
+import WriteOnlySecretList from '@/components/WriteOnlySecretList';
 import { MinusCircleOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons';
 import { AutoComplete, Button, Empty, Form, Input, InputNumber, Modal, Select, Switch, Tooltip, Typography } from 'antd';
 import { useRequest } from 'ice';
@@ -251,10 +252,13 @@ const ProviderForm: React.FC = forwardRef((props: { value: any }, ref) => {
         }
       }
 
+      const tokenPayload = resolveAppendPayload(values.tokens, Boolean(props.value), clearSecretRequests.tokens);
+
       const result = {
         type: values.type,
         name: values.name,
-        tokens: resolveWriteOnlyList(values.tokens, clearSecretRequests.tokens),
+        tokens: tokenPayload.values,
+        ...(providerConfig?.useCustomCredentials ? {} : { append: tokenPayload.append }),
         version: 0,
         protocol: values.protocol,
         tokenFailoverConfig: {
@@ -437,101 +441,38 @@ const ProviderForm: React.FC = forwardRef((props: { value: any }, ref) => {
       {/* 凭证 */}
       {
         providerConfig && !providerConfig.useCustomCredentials &&
-        <Form.List name="tokens" initialValue={[null]}>
-          {(fields, { add, remove }, { errors }) => (
-            <>
-              {props.value && (
-                <div style={{ marginBottom: '0.5rem' }}>
-                  <Text type="secondary">
-                    {t('llmProvider.configuredCount', { count: props.value.tokenCount || 0 })}
-                    {' '}
-                    {t('llmProvider.providerForm.leaveBlankToKeep')}
-                  </Text>
-                  {!!props.value.tokenCount && (
-                    <Link
-                      style={{ marginLeft: '0.5rem' }}
-                      onClick={() => updateSecretClearRequest('tokens', !clearSecretRequests.tokens)}
-                    >
-                      {t(clearSecretRequests.tokens
-                        ? 'llmProvider.providerForm.keepTokens'
-                        : 'llmProvider.providerForm.clearTokens')}
-                    </Link>
-                  )}
-                </div>
-              )}
-              {!fields.length ?
-                <div
-                  style={{ marginBottom: '8px' }}
-                >
-                  {t('llmProvider.columns.tokens')}
-                </div> : null
-              }
-
-              {fields.map((field, index) => (
-                <Form.Item
-                  label={index === 0 ? t('llmProvider.columns.tokens') : ''}
-                  required={false}
-                  key={field.key}
-                  style={{ marginBottom: '0.5rem' }}
-                >
-                  <Form.Item
-                    {...field}
-                    validateTrigger={['onChange', 'onBlur']}
-                    rules={[
-                      {
-                        validator(rule, value) {
-                          if (value) {
-                            return Promise.resolve();
-                          }
-                          if (props.value && (props.value.tokenCount > 0 || clearSecretRequests.tokens)) {
-                            return Promise.resolve();
-                          }
-                          if (providerConfig) {
-                            if (providerConfig.tokenRequired === false) {
-                              return Promise.resolve();
-                            }
-                            if (typeof providerConfig.isTokenRequired === 'function' && !providerConfig.isTokenRequired(form.getFieldsValue())) {
-                              return Promise.resolve();
-                            }
-                          }
-                          return Promise.reject(t('llmProvider.providerForm.rules.tokenRequired'));
-                        },
-                      },
-                    ]}
-                    noStyle
-                  >
-                    <Input
-                      style={{ width: '94%' }}
-                      onChange={() => updateSecretClearRequest('tokens', false)}
-                    />
-                  </Form.Item>
-                  {/* 删除按钮 */}
-                  <div style={{ display: "inline-block", width: '6%', textAlign: 'right' }}>
-                    <Button
-                      type="dashed"
-                      disabled={!(fields.length > 1)}
-                      onClick={() => remove(field.name)}
-                      icon={<MinusCircleOutlined />}
-                    />
-                  </div>
-                </Form.Item>
-              ))}
-
-              {/* 添加按钮 */}
-              <Form.Item>
-                <Button
-                  type="dashed"
-                  onClick={() => add()}
-                  icon={<PlusOutlined />}
-                />
-                <Form.ErrorList errors={errors} />
-                <div style={{ marginTop: '1rem' }}>
-                  <Link onClick={openSecretRefModal}>{t("llmProvider.providerForm.secretRefModal.entry")}</Link>
-                </div>
-              </Form.Item>
-            </>
-          )}
-        </Form.List>
+        <WriteOnlySecretList
+          name="tokens"
+          editing={Boolean(props.value)}
+          configuredCount={props.value?.tokenCount || 0}
+          clearRequested={Boolean(clearSecretRequests.tokens)}
+          keepText={t('llmProvider.providerForm.keepTokens')}
+          clearText={t('llmProvider.providerForm.clearTokens')}
+          appendText={t('common.writeOnlySecret.appendToExisting')}
+          rules={[
+            {
+              validator(rule, value) {
+                if (value) {
+                  return Promise.resolve();
+                }
+                if (props.value && (props.value.tokenCount > 0 || clearSecretRequests.tokens)) {
+                  return Promise.resolve();
+                }
+                if (providerConfig.tokenRequired === false) {
+                  return Promise.resolve();
+                }
+                if (typeof providerConfig.isTokenRequired === 'function' && !providerConfig.isTokenRequired(form.getFieldsValue())) {
+                  return Promise.resolve();
+                }
+                return Promise.reject(t('llmProvider.providerForm.rules.tokenRequired'));
+              },
+            },
+          ]}
+          onClear={() => updateSecretClearRequest('tokens', !clearSecretRequests.tokens)}
+          onChange={() => updateSecretClearRequest('tokens', false)}
+          label={t('llmProvider.columns.tokens')}
+          footer={<Link onClick={openSecretRefModal}>{t("llmProvider.providerForm.secretRefModal.entry")}</Link>}
+        />
       }
 
       {
