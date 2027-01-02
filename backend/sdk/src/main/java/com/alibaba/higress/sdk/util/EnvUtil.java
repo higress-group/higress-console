@@ -24,4 +24,17 @@ public class EnvUtil {
         }
         return Boolean.parseBoolean(value);
     }
+
+    /**
+     * Reads a byte size configuration from the given environment variable. The value may be a plain byte count
+     * or a number with a unit suffix, e.g. 104857600, 100M, 1G. A blank or invalid value falls back to the
+     * given default value.
+     *
+     * @param name the name of the environment variable
+     * @param defaultValue the value used when the environment variable is unset or invalid
+     * @return the configured byte count
+     */
+    public static long getSizeEnv(String name, long defaultValue) {
+        return ByteSizeUtil.resolve(System.getenv(name), defaultValue);
+    }
 }
