@@ -40,6 +40,8 @@ public class LlmProvider {
     private String proxyName;
     @Schema(description = "Tokens used to request the provider")
     private List<String> tokens;
+    @Schema(description = "Append tokens to existing provider tokens instead of replacing them. Defaults to false.")
+    private boolean append;
     @Schema(description = "Token fail-over configuration")
     private TokenFailoverConfig tokenFailoverConfig;
     @Schema(description = "Raw configuration key-value pairs used by ai-proxy plugin")

@@ -9,7 +9,7 @@ export function resolveWriteOnlyList(
   return replacements.length > 0 ? replacements : null;
 }
 
-export function resolveConsumerKeyAuthPayload(
+export function resolveAppendPayload(
   values: Array<string | null | undefined> | null | undefined,
   editing: boolean,
   clearRequested = false,

@@ -1,11 +1,10 @@
 import { CredentialType } from '@/interfaces/consumer';
-import { resolveConsumerKeyAuthPayload } from '@/utils/write-only';
-import { MinusCircleOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Button, Form, Input, Select, Tabs, Typography } from 'antd';
+import { resolveAppendPayload } from '@/utils/write-only';
+import WriteOnlySecretList from '@/components/WriteOnlySecretList';
+import { ReloadOutlined } from '@ant-design/icons';
+import { Button, Form, Input, Select, Tabs } from 'antd';
 import React, { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-const { Text, Link } = Typography;
 
 const ConsumerForm: React.FC = forwardRef((props, ref) => {
   const { t } = useTranslation();
@@ -54,7 +53,7 @@ const ConsumerForm: React.FC = forwardRef((props, ref) => {
         }
         credential.type = key;
         if (key === CredentialType.KEY_AUTH.key) {
-          const keyAuthPayload = resolveConsumerKeyAuthPayload(
+          const keyAuthPayload = resolveAppendPayload(
             credential.values,
             Boolean(value),
             clearKeyAuthRequested,
@@ -154,91 +153,37 @@ const ConsumerForm: React.FC = forwardRef((props, ref) => {
             key: CredentialType.KEY_AUTH.key,
             children: (
               <>
-                <Form.List
+                <WriteOnlySecretList
                   name={['credentials', CredentialType.KEY_AUTH.key, 'values']}
-                  initialValue={[null]}
-                >
-                  {(fields, { add, remove }, { errors }) => (
-                    <>
-                      {value && (
-                        <div style={{ marginBottom: '0.5rem' }}>
-                          <Text type="secondary">
-                            {t('consumer.consumerForm.configuredCount', { count: keyAuthCredentialCount })}
-                            {' '}
-                            {t('consumer.consumerForm.leaveBlankToKeep')}
-                            {' '}
-                            {t('consumer.consumerForm.appendToExisting')}
-                          </Text>
-                          {!!keyAuthCredentialCount && (
-                            <Link
-                              style={{ marginLeft: '0.5rem' }}
-                              onClick={toggleKeyAuthClearRequest}
-                            >
-                              {t(clearKeyAuthRequested
-                                ? 'consumer.consumerForm.keepCredentials'
-                                : 'consumer.consumerForm.clearCredentials')}
-                            </Link>
-                          )}
-                        </div>
-                      )}
-                      {fields.map((field, index) => (
-                        <Form.Item
-                          required={false}
-                          key={index}
-                          style={{ marginBottom: '0.5rem' }}
-                        >
-                          <Form.Item
-                            {...field}
-                            validateTrigger={['onChange', 'onBlur']}
-                            rules={[
-                              {
-                                validator(rule, fieldValue) {
-                                  if (fieldValue) {
-                                    return Promise.resolve();
-                                  }
-                                  if (value && (keyAuthCredentialCount > 0 || clearKeyAuthRequested)) {
-                                    return Promise.resolve();
-                                  }
-                                  return Promise.reject(t('consumer.consumerForm.authTokenRequired'));
-                                },
-                              },
-                            ]}
-                            noStyle
-                          >
-                            <Input
-                              style={{ width: '85%' }}
-                              onChange={handleKeyAuthValueChange}
-                            />
-                          </Form.Item>
-                          <div style={{ display: "inline-block", width: '15%', textAlign: 'right' }}>
-                            <Button
-                              onClick={() => randomizeKeyAuthToken(index)}
-                              title={t("consumer.randomGeneration") || ''}
-                              icon={<ReloadOutlined />}
-                              style={{ marginRight: '0.5rem' }}
-                            />
-                            <Button
-                              type="dashed"
-                              disabled={!(fields.length > 1)}
-                              onClick={() => remove(field.name)}
-                              icon={<MinusCircleOutlined />}
-                            />
-                          </div>
-                        </Form.Item>
-                      ))}
-
-                      {/* 添加按钮 */}
-                      <Form.Item>
-                        <Button
-                          type="dashed"
-                          onClick={() => add()}
-                          icon={<PlusOutlined />}
-                        />
-                        <Form.ErrorList errors={errors} />
-                      </Form.Item>
-                    </>
+                  editing={Boolean(value)}
+                  configuredCount={keyAuthCredentialCount}
+                  clearRequested={clearKeyAuthRequested}
+                  keepText={t('consumer.consumerForm.keepCredentials')}
+                  clearText={t('consumer.consumerForm.clearCredentials')}
+                  appendText={t('common.writeOnlySecret.appendToExisting')}
+                  rules={[
+                    {
+                      validator(rule, fieldValue) {
+                        if (fieldValue) {
+                          return Promise.resolve();
+                        }
+                        if (value && (keyAuthCredentialCount > 0 || clearKeyAuthRequested)) {
+                          return Promise.resolve();
+                        }
+                        return Promise.reject(t('consumer.consumerForm.authTokenRequired'));
+                      },
+                    },
+                  ]}
+                  onClear={toggleKeyAuthClearRequest}
+                  onChange={handleKeyAuthValueChange}
+                  renderActions={(index) => (
+                    <Button
+                      onClick={() => randomizeKeyAuthToken(index)}
+                      title={t("consumer.randomGeneration") || ''}
+                      icon={<ReloadOutlined />}
+                    />
                   )}
-                </Form.List>
+                />
 
                 {/* 令牌来源 */}
                 <Form.Item
