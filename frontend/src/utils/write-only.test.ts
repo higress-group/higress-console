@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { resolveConsumerKeyAuthPayload, resolveWriteOnlyList, resolveWriteOnlyScalar } from './write-only.ts';
+import {
+  resolveConsumerKeyAuthPayload,
+  resolveLlmProviderTokenPayload,
+  resolveWriteOnlyList,
+  resolveWriteOnlyScalar,
+} from './write-only.ts';
 
 test('omitted and empty edit lists keep existing values', () => {
   assert.equal(resolveWriteOnlyList(undefined), null);
@@ -78,6 +83,34 @@ test('consumer name-only editing preserves values without append', () => {
 test('consumer explicit clear submits an empty list without append', () => {
   assert.deepEqual(resolveConsumerKeyAuthPayload([''], true, true), {
     values: [],
+    append: false,
+  });
+});
+
+test('provider creation submits tokens without append', () => {
+  assert.deepEqual(resolveLlmProviderTokenPayload(['new-token'], false), {
+    tokens: ['new-token'],
+    append: false,
+  });
+});
+
+test('provider editing appends newly entered tokens', () => {
+  assert.deepEqual(resolveLlmProviderTokenPayload(['', 'new-token'], true), {
+    tokens: ['new-token'],
+    append: true,
+  });
+});
+
+test('provider form-only editing preserves tokens without append', () => {
+  assert.deepEqual(resolveLlmProviderTokenPayload([''], true), {
+    tokens: null,
+    append: false,
+  });
+});
+
+test('provider explicit clear submits an empty list without append', () => {
+  assert.deepEqual(resolveLlmProviderTokenPayload([''], true, true), {
+    tokens: [],
     append: false,
   });
 });

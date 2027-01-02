@@ -21,6 +21,18 @@ export function resolveConsumerKeyAuthPayload(
   };
 }
 
+export function resolveLlmProviderTokenPayload(
+  values: Array<string | null | undefined> | null | undefined,
+  editing: boolean,
+  clearRequested = false,
+): { tokens: string[] | null; append: boolean } {
+  const resolvedTokens = resolveWriteOnlyList(values, clearRequested);
+  return {
+    tokens: resolvedTokens,
+    append: Boolean(editing && resolvedTokens?.length && !clearRequested),
+  };
+}
+
 export function resolveWriteOnlyScalar(value: string | null | undefined, clearRequested = false): string | null {
   if (clearRequested) {
     return '';

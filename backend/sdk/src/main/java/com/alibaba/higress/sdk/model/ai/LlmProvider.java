@@ -40,6 +40,8 @@ public class LlmProvider {
     private String proxyName;
     @Schema(description = "Tokens used to request the provider")
     private List<String> tokens;
+    @Schema(description = "Append tokens to an existing provider instead of replacing them. Defaults to false.")
+    private boolean append;
     @Schema(description = "Token fail-over configuration")
     private TokenFailoverConfig tokenFailoverConfig;
     @Schema(description = "Raw configuration key-value pairs used by ai-proxy plugin")
@@ -59,6 +61,9 @@ public class LlmProvider {
             protocol = LlmProviderProtocol.DEFAULT.getValue();
         } else if (null == LlmProviderProtocol.fromValue(protocol)) {
             throw new IllegalArgumentException("Unknown protocol: " + protocol);
+        }
+        if (append && tokens != null && tokens.stream().anyMatch(StringUtils::isBlank)) {
+            throw new IllegalArgumentException("appended tokens cannot be blank.");
         }
     }
 }
