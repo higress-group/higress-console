@@ -39,13 +39,23 @@ spec:
                           #if( !$responseCodes || $responseCodes.size() == 0 )
                           #set( $responseCodes = ["4xx", "5xx"] )
                           #end
+                          # 状态码类别(4xx/5xx)与精确状态码(400-599)使用不同的 matcher input 类型，
+                          # 但两者的 value_match 都是字符串，所以只有 @type 需要区分。
+                          # 下面的等值判断与后端校验使用的类别正则等价；
+                          # 本仓库使用的 Velocity 2.3 没有 =~ 正则运算符，故此处用等值比较。
+                          # Envoy 的多码匹配器要求至少两个 predicate，
+                          # 因此只有一个响应码时必须改用单码匹配器，否则该 EnvoyFilter 会被拒绝。
                           #if( $responseCodes.size() == 1 )
                           single_predicate:
                             input:
                               name: "${responseCodes[0]}_response"
-                              # 匹配状态码所属的类别，例如4xx，5xx。只匹配精确的状态码，需要使用 HttpResponseStatusCodeMatchInput
+                              #if( $responseCodes[0] == "4xx" || $responseCodes[0] == "5xx" )
                               typed_config:
                                 "@type": type.googleapis.com/envoy.type.matcher.v3.HttpResponseStatusCodeClassMatchInput
+                              #else
+                              typed_config:
+                                "@type": type.googleapis.com/envoy.type.matcher.v3.HttpResponseStatusCodeMatchInput
+                              #end
                             value_match:
                               exact: "${responseCodes[0]}"
                           #else
@@ -55,8 +65,13 @@ spec:
                               - single_predicate:
                                   input:
                                     name: "${responseCode}_response"
+                                    #if( $responseCode == "4xx" || $responseCode == "5xx" )
                                     typed_config:
                                       "@type": type.googleapis.com/envoy.type.matcher.v3.HttpResponseStatusCodeClassMatchInput
+                                    #else
+                                    typed_config:
+                                      "@type": type.googleapis.com/envoy.type.matcher.v3.HttpResponseStatusCodeMatchInput
+                                    #end
                                   value_match:
                                     exact: "${responseCode}"
                               #end

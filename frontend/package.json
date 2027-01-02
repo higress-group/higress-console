@@ -62,7 +62,8 @@
     "eslint:fix": "npm run eslint -- --fix",
     "stylelint": "stylelint \"**/*.{css,scss,less}\"",
     "check-i18n": "node scripts/check-i18n.js",
-    "check-i18n:verbose": "node scripts/check-i18n.js --verbose"
+    "check-i18n:verbose": "node scripts/check-i18n.js --verbose",
+    "check:fallback-response-codes": "node --test src/utils/fallback-response-codes.test.ts"
   },
   "husky": {
     "hooks": {

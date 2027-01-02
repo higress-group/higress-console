@@ -25,6 +25,9 @@ import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
+
+import io.kubernetes.client.util.Yaml;
 
 public class AiRouteServiceTest {
 
@@ -40,6 +43,24 @@ public class AiRouteServiceTest {
 		velocityEngine.init();
 		this.routeFallbackEnvoyFilterConfigTemplate = velocityEngine.getTemplate(
 				"/templates/envoyfilter-route-fallback.yaml", StandardCharsets.UTF_8.name());
+	}
+
+	private String render(List<String> responseCodes) {
+		VelocityContext context = new VelocityContext();
+		context.put("responseCodes", responseCodes);
+		StringWriter writer = new StringWriter();
+		routeFallbackEnvoyFilterConfigTemplate.merge(context, writer);
+		return writer.toString();
+	}
+
+	private int countOccurrences(String text, String token) {
+		int count = 0;
+		int index = text.indexOf(token);
+		while (index >= 0) {
+			count++;
+			index = text.indexOf(token, index + token.length());
+		}
+		return count;
 	}
 
 	@Test
@@ -97,6 +118,91 @@ public class AiRouteServiceTest {
 		String config = writer.toString();
 		//System.out.println(writer);
 		Assertions.assertTrue(config.contains("name: \"4xx_response\"") && config.contains("name: \"5xx_response\""));
+	}
+
+	@Test
+	public void responseCodeExactTest() throws Exception {
+		VelocityContext context = new VelocityContext();
+		context.put("responseCodes", Collections.singletonList("404"));
+		StringWriter writer = new StringWriter();
+		routeFallbackEnvoyFilterConfigTemplate.merge(context, writer);
+		String config = writer.toString();
+		Assertions.assertTrue(config.contains("name: \"404_response\""));
+		Assertions.assertTrue(config.contains("HttpResponseStatusCodeMatchInput"));
+		Assertions.assertFalse(config.contains("HttpResponseStatusCodeClassMatchInput"));
+		Assertions.assertTrue(config.contains("exact: \"404\""));
+	}
+
+	@Test
+	public void responseCodeMixedTest() throws Exception {
+		VelocityContext context = new VelocityContext();
+		context.put("responseCodes", Arrays.asList("4xx", "404"));
+		StringWriter writer = new StringWriter();
+		routeFallbackEnvoyFilterConfigTemplate.merge(context, writer);
+		String config = writer.toString();
+		Assertions.assertTrue(config.contains("HttpResponseStatusCodeClassMatchInput"));
+		Assertions.assertTrue(config.contains("HttpResponseStatusCodeMatchInput"));
+		Assertions.assertTrue(config.contains("exact: \"4xx\"") && config.contains("exact: \"404\""));
+	}
+
+	@Test
+	public void responseCodeSingleExactTest() throws Exception {
+		VelocityContext context = new VelocityContext();
+		context.put("responseCodes", Collections.singletonList("503"));
+		StringWriter writer = new StringWriter();
+		routeFallbackEnvoyFilterConfigTemplate.merge(context, writer);
+		String config = writer.toString();
+		Assertions.assertTrue(config.contains("name: \"503_response\""));
+		Assertions.assertTrue(config.contains("HttpResponseStatusCodeMatchInput"));
+		Assertions.assertFalse(config.contains("HttpResponseStatusCodeClassMatchInput"));
+		Assertions.assertTrue(config.contains("exact: \"503\""));
+	}
+
+	/**
+	 * A single response code must be rendered as a single_predicate, because Envoy rejects an or_matcher
+	 * holding a single predicate. Multiple response codes must be rendered as an or_matcher.
+	 */
+	@Test
+	public void responseCodeMatcherStructureTest() throws Exception {
+		String single = render(Collections.singletonList("429"));
+		Assertions.assertTrue(single.contains("single_predicate"));
+		Assertions.assertFalse(single.contains("or_matcher"));
+		Assertions.assertEquals(1, countOccurrences(single, "single_predicate"));
+
+		String multiple = render(Arrays.asList("4xx", "404", "503"));
+		Assertions.assertTrue(multiple.contains("or_matcher"));
+		Assertions.assertEquals(3, countOccurrences(multiple, "single_predicate"));
+	}
+
+	/**
+	 * A status code category must be matched with HttpResponseStatusCodeClassMatchInput.
+	 */
+	@Test
+	public void responseCodeClassOnlyTest() throws Exception {
+		String config = render(Collections.singletonList("5xx"));
+		Assertions.assertTrue(config.contains("HttpResponseStatusCodeClassMatchInput"));
+		Assertions.assertFalse(config.contains("HttpResponseStatusCodeMatchInput"));
+		Assertions.assertTrue(config.contains("exact: \"5xx\""));
+	}
+
+	/**
+	 * The rendered EnvoyFilter must be well-formed YAML without any leftover Velocity directive.
+	 */
+	@Test
+	public void renderedConfigIsWellFormedYamlTest() throws Exception {
+		List<List<String>> cases = Arrays.asList(
+			Arrays.asList("4xx", "404"),
+			Collections.singletonList("429"),
+			Collections.singletonList("5xx"));
+		for (List<String> responseCodes : cases) {
+			String config = render(responseCodes);
+			Object parsed = Yaml.getSnakeYaml(Object.class).loadAs(config, Object.class);
+			Assertions.assertNotNull(parsed, "not a valid YAML for response codes: " + responseCodes);
+			for (String directive : Arrays.asList("#if", "#else", "#end", "#foreach", "#set")) {
+				Assertions.assertFalse(config.contains(directive),
+					"leftover Velocity directive in output: " + directive);
+			}
+		}
 	}
 
 }
